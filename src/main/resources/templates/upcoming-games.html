@@ -305,8 +305,9 @@
         <header>
             <h1>NFL Game Predictor</h1>
             <nav class="nav-links">
-                <a href="/results" >Results</a>
+                <a href="/results">Results</a>
                 <a href="/upcoming-games" class="active">Upcoming</a>
+                <a href="/playoffs">Playoffs</a>
             </nav>
         </header>
         <div class="header-line"></div>
@@ -375,6 +376,7 @@
                     <div class="confidence-bar">
                         <div class="confidence-fill" style="width: {game.consensusPercent}%"></div>
                     </div>
+                </div>
                 {#else if game.predictedHomeWinProbability != null}
                 <div class="prediction-box">
                     <div class="prediction-label">Prediction</div>

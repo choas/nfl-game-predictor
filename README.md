@@ -1,85 +1,128 @@
-# nfl-game-predictor
+# NFL Game Predictor
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+An ML-powered NFL game prediction application built with Java 21, Quarkus, and Tribuo. Features multiple machine learning models, live ESPN data integration, and playoff bracket simulation.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## Attribution
 
-## Running the application in dev mode
+This project is based on the tutorial ["Build an NFL Game Outcome Predictor with Java 21, Quarkus, and Tribuo"](https://www.the-main-thread.com/p/nfl-game-prediction-java-quarkus-tribuo-tutorial) by [Markus Eisele](https://github.com/myfear).
 
-You can run your application in dev mode that enables live coding using:
+Original source code: https://github.com/myfear/ejq_substack_articles/tree/main/nfl-game-predictor
 
-```shell script
+## Enhancements Over Original
+
+This version includes significant enhancements:
+
+- **Multi-Model ML**: Logistic Regression, Random Forest, and XGBoost (when available)
+- **Live ESPN Integration**: Real-time team records, game schedules, and results via ESPN API
+- **Extended Features**: Head-to-head records, recent form (last 5 games), point differential
+- **Playoff Predictions**: Full bracket simulation with Super Bowl winner prediction
+- **Enhanced UI**: Multi-model prediction display with per-model accuracy indicators
+- **Persistent Storage**: H2 file-based database (no Docker required)
+- **Historical Data**: Load 10+ years of NFL game data for training
+
+## Features
+
+### Prediction Models
+- **Logistic Regression**: Fast, interpretable baseline model
+- **Random Forest**: Ensemble model with 100 trees for robust predictions
+- **XGBoost**: Gradient boosting (platform-dependent, may not be available on all systems)
+- **Consensus**: Weighted average of all available models
+
+### Pages
+- `/upcoming-games` - View upcoming games with AI predictions from all models
+- `/results` - Past game results with prediction accuracy (✓/✗) per model
+- `/playoffs` - Playoff bracket simulation and Super Bowl prediction
+
+### Training Features
+- Team win percentage (home/away)
+- Points scored/allowed averages
+- Home field advantage
+- Head-to-head historical record
+- Recent form (last 5 games)
+- Point differential
+
+## Requirements
+
+- Java 21+
+- Maven 3.8+
+
+No Docker required - uses embedded H2 database.
+
+## Running the Application
+
+```bash
+# Development mode with live reload
 ./mvnw quarkus:dev
+
+# Access the application
+open http://localhost:8080/upcoming-games
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+## Initial Setup
 
-## Packaging and running the application
+After starting the application, load data from ESPN:
 
-The application can be packaged using:
+```bash
+# 1. Load teams
+curl http://localhost:8080/api/admin/load/teams
 
-```shell script
-./mvnw package
+# 2. Assign conference/division data
+curl http://localhost:8080/api/admin/assign-divisions
+
+# 3. Load historical seasons (for training)
+curl "http://localhost:8080/api/admin/load/historical?startYear=2020&endYear=2024"
+
+# 4. Sync current team records
+curl http://localhost:8080/api/admin/sync-records
+
+# 5. Train all models
+curl http://localhost:8080/api/admin/model/train
+
+# 6. Load upcoming games
+curl http://localhost:8080/api/admin/refresh-games
+
+# 7. Backfill predictions for completed games
+curl http://localhost:8080/api/admin/backfill-predictions
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+## API Endpoints
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/admin/load/teams` | Load teams from ESPN |
+| `GET /api/admin/assign-divisions` | Assign conference/division to teams |
+| `GET /api/admin/sync-records` | Sync current season records from ESPN |
+| `GET /api/admin/load/historical` | Load historical seasons |
+| `GET /api/admin/model/train` | Train all ML models |
+| `GET /api/admin/refresh-games` | Load upcoming games from ESPN |
+| `GET /api/admin/backfill-predictions` | Add predictions to completed games |
+| `GET /api/admin/model/status` | Check model and data status |
 
-If you want to build an _über-jar_, execute the following command:
+## Tech Stack
 
-```shell script
+- **Framework**: Quarkus 3.x
+- **ML Library**: Tribuo 4.3.2
+- **Database**: H2 (file-based persistence)
+- **Template Engine**: Qute
+- **Data Source**: ESPN public API
+
+## Building for Production
+
+```bash
+# Build uber-jar
 ./mvnw package -Dquarkus.package.jar.type=uber-jar
+
+# Run
+java -jar target/nfl-game-predictor-1.0.0-SNAPSHOT-runner.jar
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+## License
 
-## Creating a native executable
+Apache License 2.0 - See [LICENSE](LICENSE) file.
 
-You can create a native executable using:
+## Acknowledgments
 
-```shell script
-./mvnw package -Dnative
-```
-
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
-
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
-```
-
-You can then execute your native executable with: `./target/nfl-game-predictor-1.0.0-SNAPSHOT-runner`
-
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
-
-## Related Guides
-
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplify your persistence code for Hibernate ORM via the active record or the repository pattern
-- REST Qute ([guide](https://quarkus.io/guides/qute-reference#rest_integration)): Qute integration for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it.
-- Qute ([guide](https://quarkus.io/guides/qute)): Offer templating support for web, email, etc in a build time, type-safe way
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
-
-## Provided Code
-
-### Hibernate ORM
-
-Create your first JPA entity
-
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
-
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
-
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
-
-### REST Qute
-
-Create your web page using Quarkus REST and Qute
-
-[Related guide section...](https://quarkus.io/guides/qute#type-safe-templates)
+- [Markus Eisele](https://github.com/myfear) for the original tutorial and codebase
+- [Tribuo](https://tribuo.org/) for the ML library
+- [Quarkus](https://quarkus.io/) for the framework
+- ESPN for the public API

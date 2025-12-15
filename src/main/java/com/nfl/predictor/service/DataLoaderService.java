@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 @ApplicationScoped
 public class DataLoaderService {
@@ -406,5 +407,110 @@ public class DataLoaderService {
         } catch (Exception e) {
             LOG.warnf("Error loading games for date %s: %s", date, e.getMessage());
         }
+    }
+
+    // NFL Team Division Mapping (ESPN Team ID -> Conference, Division)
+    private static final Map<String, String[]> TEAM_DIVISIONS = Map.ofEntries(
+            // AFC East
+            Map.entry("2", new String[]{"AFC", "East"}),   // Buffalo Bills
+            Map.entry("15", new String[]{"AFC", "East"}),  // Miami Dolphins
+            Map.entry("17", new String[]{"AFC", "East"}),  // New England Patriots
+            Map.entry("20", new String[]{"AFC", "East"}),  // New York Jets
+            // AFC North
+            Map.entry("33", new String[]{"AFC", "North"}), // Baltimore Ravens
+            Map.entry("4", new String[]{"AFC", "North"}),  // Cincinnati Bengals
+            Map.entry("5", new String[]{"AFC", "North"}),  // Cleveland Browns
+            Map.entry("23", new String[]{"AFC", "North"}), // Pittsburgh Steelers
+            // AFC South
+            Map.entry("34", new String[]{"AFC", "South"}), // Houston Texans
+            Map.entry("11", new String[]{"AFC", "South"}), // Indianapolis Colts
+            Map.entry("30", new String[]{"AFC", "South"}), // Jacksonville Jaguars
+            Map.entry("10", new String[]{"AFC", "South"}), // Tennessee Titans
+            // AFC West
+            Map.entry("7", new String[]{"AFC", "West"}),   // Denver Broncos
+            Map.entry("12", new String[]{"AFC", "West"}),  // Kansas City Chiefs
+            Map.entry("13", new String[]{"AFC", "West"}),  // Las Vegas Raiders
+            Map.entry("24", new String[]{"AFC", "West"}),  // Los Angeles Chargers
+            // NFC East
+            Map.entry("6", new String[]{"NFC", "East"}),   // Dallas Cowboys
+            Map.entry("19", new String[]{"NFC", "East"}),  // New York Giants
+            Map.entry("21", new String[]{"NFC", "East"}),  // Philadelphia Eagles
+            Map.entry("28", new String[]{"NFC", "East"}),  // Washington Commanders
+            // NFC North
+            Map.entry("3", new String[]{"NFC", "North"}),  // Chicago Bears
+            Map.entry("8", new String[]{"NFC", "North"}),  // Detroit Lions
+            Map.entry("9", new String[]{"NFC", "North"}),  // Green Bay Packers
+            Map.entry("16", new String[]{"NFC", "North"}), // Minnesota Vikings
+            // NFC South
+            Map.entry("1", new String[]{"NFC", "South"}),  // Atlanta Falcons
+            Map.entry("29", new String[]{"NFC", "South"}), // Carolina Panthers
+            Map.entry("18", new String[]{"NFC", "South"}), // New Orleans Saints
+            Map.entry("27", new String[]{"NFC", "South"}), // Tampa Bay Buccaneers
+            // NFC West
+            Map.entry("22", new String[]{"NFC", "West"}),  // Arizona Cardinals
+            Map.entry("14", new String[]{"NFC", "West"}),  // Los Angeles Rams
+            Map.entry("25", new String[]{"NFC", "West"}),  // San Francisco 49ers
+            Map.entry("26", new String[]{"NFC", "West"})   // Seattle Seahawks
+    );
+
+    @Transactional
+    public void assignTeamDivisions() {
+        LOG.info("Assigning conference and division data to teams...");
+        List<Team> teams = Team.listAll();
+
+        // Additional mapping by abbreviation for any IDs we might miss
+        Map<String, String[]> TEAM_DIVISIONS_BY_ABBR = Map.ofEntries(
+                Map.entry("BUF", new String[]{"AFC", "East"}),
+                Map.entry("MIA", new String[]{"AFC", "East"}),
+                Map.entry("NE", new String[]{"AFC", "East"}),
+                Map.entry("NYJ", new String[]{"AFC", "East"}),
+                Map.entry("BAL", new String[]{"AFC", "North"}),
+                Map.entry("CIN", new String[]{"AFC", "North"}),
+                Map.entry("CLE", new String[]{"AFC", "North"}),
+                Map.entry("PIT", new String[]{"AFC", "North"}),
+                Map.entry("HOU", new String[]{"AFC", "South"}),
+                Map.entry("IND", new String[]{"AFC", "South"}),
+                Map.entry("JAX", new String[]{"AFC", "South"}),
+                Map.entry("TEN", new String[]{"AFC", "South"}),
+                Map.entry("DEN", new String[]{"AFC", "West"}),
+                Map.entry("KC", new String[]{"AFC", "West"}),
+                Map.entry("LV", new String[]{"AFC", "West"}),
+                Map.entry("LAC", new String[]{"AFC", "West"}),
+                Map.entry("DAL", new String[]{"NFC", "East"}),
+                Map.entry("NYG", new String[]{"NFC", "East"}),
+                Map.entry("PHI", new String[]{"NFC", "East"}),
+                Map.entry("WSH", new String[]{"NFC", "East"}),
+                Map.entry("CHI", new String[]{"NFC", "North"}),
+                Map.entry("DET", new String[]{"NFC", "North"}),
+                Map.entry("GB", new String[]{"NFC", "North"}),
+                Map.entry("MIN", new String[]{"NFC", "North"}),
+                Map.entry("ATL", new String[]{"NFC", "South"}),
+                Map.entry("CAR", new String[]{"NFC", "South"}),
+                Map.entry("NO", new String[]{"NFC", "South"}),
+                Map.entry("TB", new String[]{"NFC", "South"}),
+                Map.entry("ARI", new String[]{"NFC", "West"}),
+                Map.entry("LAR", new String[]{"NFC", "West"}),
+                Map.entry("SF", new String[]{"NFC", "West"}),
+                Map.entry("SEA", new String[]{"NFC", "West"})
+        );
+
+        for (Team team : teams) {
+            String[] divInfo = TEAM_DIVISIONS.get(team.espnId);
+            if (divInfo == null) {
+                // Try by abbreviation
+                divInfo = TEAM_DIVISIONS_BY_ABBR.get(team.abbreviation);
+            }
+
+            if (divInfo != null) {
+                team.conference = divInfo[0];
+                team.division = divInfo[1];
+                team.persist();
+                LOG.infof("Assigned %s to %s %s", team.abbreviation, team.conference, team.division);
+            } else {
+                LOG.warnf("No division mapping for team: %s (ESPN ID: %s, Abbr: %s)",
+                        team.name, team.espnId, team.abbreviation);
+            }
+        }
+        LOG.info("Team divisions assigned.");
     }
 }

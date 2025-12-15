@@ -305,21 +305,57 @@ public class AdminResource {
     }
 
     @GET
+    @Path("/assign-divisions")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response assignDivisions() {
+        try {
+            dataLoaderService.assignTeamDivisions();
+            return Response.ok(Map.of(
+                    "status", "success",
+                    "message", "Team divisions assigned",
+                    "teamsWithDivisions", Team.count("conference is not null")
+            )).build();
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(Map.of("error", e.getMessage()))
+                    .build();
+        }
+    }
+
+    @GET
     @Path("/backfill-predictions")
     @Produces(MediaType.APPLICATION_JSON)
     @Transactional
     public Response backfillPredictions() {
         try {
             List<Game> completed = Game.findCompleted();
+            List<Game> allGames = Game.listAll();
             int updated = 0;
             int correct = 0;
 
             for (Game g : completed) {
-                if (g.predictedHomeWin == null && g.homeTeam != null && g.awayTeam != null) {
+                // Update all games that don't have multi-model predictions
+                if (g.logRegProb == null && g.homeTeam != null && g.awayTeam != null) {
                     try {
-                        var result = modelInference.predict(g);
-                        g.predictedHomeWinProbability = result.homeWinProbability();
-                        g.predictedHomeWin = result.homeWinPredicted();
+                        var multiResult = modelInference.predictAll(g, allGames);
+
+                        // Save consensus prediction
+                        g.predictedHomeWinProbability = multiResult.consensus().homeWinProbability();
+                        g.predictedHomeWin = multiResult.consensus().homeWinPredicted();
+                        g.consensusProb = multiResult.consensus().homeWinProbability();
+
+                        // Save individual model predictions
+                        var predictions = multiResult.predictions();
+                        if (predictions.containsKey("Logistic Regression")) {
+                            g.logRegProb = predictions.get("Logistic Regression").homeWinProbability();
+                        }
+                        if (predictions.containsKey("Random Forest")) {
+                            g.randomForestProb = predictions.get("Random Forest").homeWinProbability();
+                        }
+                        if (predictions.containsKey("XGBoost")) {
+                            g.xgboostProb = predictions.get("XGBoost").homeWinProbability();
+                        }
+
                         g.persist();
                         updated++;
 
@@ -334,7 +370,7 @@ public class AdminResource {
 
             return Response.ok(Map.of(
                     "status", "success",
-                    "message", "Predictions backfilled for completed games",
+                    "message", "Multi-model predictions backfilled for completed games",
                     "gamesUpdated", updated,
                     "correctPredictions", correct,
                     "accuracy", updated > 0 ? String.format("%.1f%%", (double) correct / updated * 100) : "N/A"

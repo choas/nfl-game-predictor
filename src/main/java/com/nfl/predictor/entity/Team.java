@@ -19,6 +19,10 @@ public class Team extends PanacheEntityBase {
 
     public String abbreviation;
 
+    public String conference; // AFC or NFC
+
+    public String division;   // East, North, South, West
+
     public Integer wins = 0;
 
     public Integer losses = 0;
@@ -55,5 +59,13 @@ public class Team extends PanacheEntityBase {
 
     public static Team findByEspnId(String espnId) {
         return find("espnId", espnId).firstResult();
+    }
+
+    public static java.util.List<Team> findByConference(String conference) {
+        return list("conference", conference);
+    }
+
+    public static java.util.List<Team> findByDivision(String conference, String division) {
+        return list("conference = ?1 and division = ?2", conference, division);
     }
 }

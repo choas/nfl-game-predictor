@@ -208,6 +208,65 @@
             color: #f44336;
             font-weight: bold;
         }
+
+        .winner-highlight {
+            color: #4caf50;
+            font-weight: 700;
+        }
+
+        .loser {
+            color: #888;
+        }
+
+        .model-predictions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .model-pred-result {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+            background: #252525;
+            border-radius: 4px;
+        }
+
+        .model-pred-result .model-label {
+            color: #888;
+            font-size: 0.7rem;
+        }
+
+        .model-pred-result .pred-team {
+            font-weight: 600;
+        }
+
+        .model-pred-result .pred-conf {
+            color: #888;
+            font-size: 0.75rem;
+        }
+
+        .model-pred-result.correct {
+            border-left: 2px solid #4caf50;
+        }
+
+        .model-pred-result.wrong {
+            border-left: 2px solid #f44336;
+        }
+
+        .score-cell {
+            font-weight: 600;
+        }
+
+        .score-winner {
+            color: #4caf50;
+        }
+
+        .score-loser {
+            color: #888;
+        }
     </style>
 </head>
 <body>
@@ -217,6 +276,7 @@
             <nav class="nav-links">
                 <a href="/results" class="active">Results</a>
                 <a href="/upcoming-games">Upcoming</a>
+                <a href="/playoffs">Playoffs</a>
             </nav>
         </header>
         <div class="header-line"></div>
@@ -250,9 +310,7 @@
                     <th>Date</th>
                     <th>Matchup</th>
                     <th>Score</th>
-                    <th>Winner</th>
-                    <th>Prediction</th>
-                    <th>Result</th>
+                    <th>AI Predictions</th>
                 </tr>
             </thead>
             <tbody>
@@ -260,32 +318,47 @@
                 <tr>
                     <td class="date-cell">{game.shortDate}</td>
                     <td class="matchup-cell">
-                        <span class="team-abbrev">{game.awayTeam.abbreviation}</span>
+                        <span class="team-abbrev {#if game.isAwayWinner}winner-highlight{/if}">{game.awayTeam.abbreviation}</span>
                         <span class="team-record">({game.awayTeam.record})</span>
                         <span class="at-symbol">@</span>
-                        <span class="team-abbrev">{game.homeTeam.abbreviation}</span>
+                        <span class="team-abbrev {#if game.isHomeWinner}winner-highlight{/if}">{game.homeTeam.abbreviation}</span>
                         <span class="team-record">({game.homeTeam.record})</span>
                     </td>
-                    <td class="score">{game.awayScore} - {game.homeScore}</td>
-                    <td class="winner">{game.actualWinnerName}</td>
-                    <td>
-                        {#if game.predictedHomeWin != null}
-                        <span>{game.predictedWinnerName}</span>
-                        <span class="confidence">({game.confidencePercent}%)</span>
-                        {#else}
-                        <span class="prediction-none">No prediction</span>
-                        {/if}
+                    <td class="score-cell">
+                        <span class="{#if game.isAwayWinner}score-winner{#else}score-loser{/if}">{game.awayScore}</span>
+                        <span> - </span>
+                        <span class="{#if game.isHomeWinner}score-winner{#else}score-loser{/if}">{game.homeScore}</span>
                     </td>
                     <td>
-                        {#if game.predictedHomeWin != null}
-                            {#if game.wasPredictionCorrect}
-                            <span class="check-icon"></span>
-                            {#else}
-                            <span class="x-icon"></span>
+                        <div class="model-predictions">
+                            {#if game.logRegProb != null}
+                            <div class="model-pred-result {#if game.wasLogRegCorrect}correct{#else}wrong{/if}">
+                                <span class="model-label">LR</span>
+                                {#if game.wasLogRegCorrect}<span class="check-icon"></span>{#else}<span class="x-icon"></span>{/if}
+                                <span class="pred-team">{game.logRegWinner}</span>
+                                <span class="pred-conf">{game.logRegPercent}%</span>
+                            </div>
                             {/if}
-                        {#else}
-                        <span class="prediction-none">-</span>
-                        {/if}
+                            {#if game.randomForestProb != null}
+                            <div class="model-pred-result {#if game.wasRandomForestCorrect}correct{#else}wrong{/if}">
+                                <span class="model-label">RF</span>
+                                {#if game.wasRandomForestCorrect}<span class="check-icon"></span>{#else}<span class="x-icon"></span>{/if}
+                                <span class="pred-team">{game.randomForestWinner}</span>
+                                <span class="pred-conf">{game.randomForestPercent}%</span>
+                            </div>
+                            {/if}
+                            {#if game.xgboostProb != null}
+                            <div class="model-pred-result {#if game.wasXgboostCorrect}correct{#else}wrong{/if}">
+                                <span class="model-label">XG</span>
+                                {#if game.wasXgboostCorrect}<span class="check-icon"></span>{#else}<span class="x-icon"></span>{/if}
+                                <span class="pred-team">{game.xgboostWinner}</span>
+                                <span class="pred-conf">{game.xgboostPercent}%</span>
+                            </div>
+                            {/if}
+                            {#if game.logRegProb == null && game.randomForestProb == null && game.xgboostProb == null}
+                            <span class="prediction-none">No predictions</span>
+                            {/if}
+                        </div>
                     </td>
                 </tr>
                 {/for}

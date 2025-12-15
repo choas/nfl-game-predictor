@@ -167,6 +167,51 @@ public class Game extends PanacheEntityBase {
         return predictedHomeWin == actualHomeWin;
     }
 
+    // Per-model prediction correctness helpers
+    private boolean wasModelCorrect(Double prob) {
+        if (!completed || prob == null || homeScore == null || awayScore == null) {
+            return false;
+        }
+        boolean predictedHomeWin = prob > 0.5;
+        boolean actualHomeWin = homeScore > awayScore;
+        return predictedHomeWin == actualHomeWin;
+    }
+
+    public boolean wasLogRegCorrect() {
+        return wasModelCorrect(logRegProb);
+    }
+
+    public boolean wasRandomForestCorrect() {
+        return wasModelCorrect(randomForestProb);
+    }
+
+    public boolean wasXgboostCorrect() {
+        return wasModelCorrect(xgboostProb);
+    }
+
+    public boolean wasConsensusCorrect() {
+        return wasModelCorrect(consensusProb);
+    }
+
+    // Actual winner abbreviation for highlighting
+    public String getActualWinnerAbbrev() {
+        if (!completed || homeScore == null || awayScore == null) return "";
+        if (homeScore > awayScore) {
+            return homeTeam != null ? homeTeam.abbreviation : "HOME";
+        } else if (awayScore > homeScore) {
+            return awayTeam != null ? awayTeam.abbreviation : "AWAY";
+        }
+        return "TIE";
+    }
+
+    public boolean isHomeWinner() {
+        return completed && homeScore != null && awayScore != null && homeScore > awayScore;
+    }
+
+    public boolean isAwayWinner() {
+        return completed && homeScore != null && awayScore != null && awayScore > homeScore;
+    }
+
     // Helper - score display like "24-17"
     public String getScoreDisplay() {
         if (homeScore == null || awayScore == null) return "-";
