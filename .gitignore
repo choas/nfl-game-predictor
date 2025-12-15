@@ -74,3 +74,7 @@ replay_pid*
 
 # End of https://www.toptal.com/developers/gitignore/api/java
 
+# H2 database files
+*.db
+nfl-data.*
+

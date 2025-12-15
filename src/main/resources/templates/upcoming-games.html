@@ -229,11 +229,8 @@
 
         <div class="pagination">
             <button onclick="location.href='/upcoming-games?page={currentPage - 1}'" {#if !hasPrevious}disabled{/if}>PREVIOUS</button>
-            {#for i in 1..totalPages}
-            <span class="page-num {#if i == currentPage + 1}active{/if}" onclick="location.href='/upcoming-games?page={i - 1}'">{i}</span>
-            {/for}
+            <span class="page-info">Page {currentPage + 1} of {totalPages} ({totalGames} games)</span>
             <button onclick="location.href='/upcoming-games?page={currentPage + 1}'" {#if !hasNext}disabled{/if}>NEXT</button>
-            <span class="page-info">1-{games.size} of {totalGames}</span>
         </div>
 
         <div class="games-grid">

@@ -317,13 +317,29 @@ public class DataLoaderService {
         LOG.infof("Loading %d-%d season...", year, year + 1);
         int gamesBeforeLoad = (int) Game.count();
 
-        // Load full season in one date range (ESPN handles it)
-        String dateRange = String.format("%d0901-%d0215", year, year + 1);
+        // Load season week by week (ESPN API limits results for large date ranges)
+        // NFL season: early September to early February (~24 weeks including playoffs)
+        LocalDate startDate = LocalDate.of(year, 9, 1);
+        LocalDate endDate = LocalDate.of(year + 1, 2, 15);
 
-        try {
-            loadGamesFromESPN(dateRange);
-        } catch (Exception e) {
-            LOG.warnf("Error loading season %d: %s", year, e.getMessage());
+        LocalDate currentWeekStart = startDate;
+        while (currentWeekStart.isBefore(endDate)) {
+            LocalDate weekEnd = currentWeekStart.plusDays(6);
+            if (weekEnd.isAfter(endDate)) {
+                weekEnd = endDate;
+            }
+
+            String dateRange = String.format("%s-%s",
+                    currentWeekStart.format(DateTimeFormatter.BASIC_ISO_DATE),
+                    weekEnd.format(DateTimeFormatter.BASIC_ISO_DATE));
+
+            try {
+                loadGamesFromESPN(dateRange);
+            } catch (Exception e) {
+                LOG.warnf("Error loading week %s: %s", dateRange, e.getMessage());
+            }
+
+            currentWeekStart = currentWeekStart.plusDays(7);
         }
 
         int gamesLoaded = (int) Game.count() - gamesBeforeLoad;
