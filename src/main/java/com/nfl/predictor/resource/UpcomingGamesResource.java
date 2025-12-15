@@ -38,13 +38,32 @@ public class UpcomingGamesResource {
                 LocalDateTime.now()
         ).list();
 
-        // Generate predictions for games that don't have them yet
+        // Get all completed games for H2H and recent form calculations
+        List<Game> allGames = Game.findCompleted();
+
+        // Generate multi-model predictions for games that don't have them yet
         for (var g : upcoming) {
-            if (g.predictedHomeWinProbability == null && g.homeTeam != null && g.awayTeam != null) {
+            if (!g.hasMultiModelPredictions() && g.homeTeam != null && g.awayTeam != null) {
                 try {
-                    var r = inference.predict(g);
-                    g.predictedHomeWinProbability = r.homeWinProbability();
-                    g.predictedHomeWin = r.homeWinPredicted();
+                    var result = inference.predictAll(g, allGames);
+
+                    // Store individual model predictions
+                    var preds = result.predictions();
+                    if (preds.containsKey("Logistic Regression")) {
+                        g.logRegProb = preds.get("Logistic Regression").homeWinProbability();
+                    }
+                    if (preds.containsKey("Random Forest")) {
+                        g.randomForestProb = preds.get("Random Forest").homeWinProbability();
+                    }
+                    if (preds.containsKey("XGBoost")) {
+                        g.xgboostProb = preds.get("XGBoost").homeWinProbability();
+                    }
+
+                    // Store consensus
+                    g.consensusProb = result.consensus().homeWinProbability();
+                    g.predictedHomeWinProbability = g.consensusProb;
+                    g.predictedHomeWin = result.consensus().homeWinPredicted();
+
                     g.persist();
                 } catch (Exception e) {
                     // Model might not be trained yet, skip prediction

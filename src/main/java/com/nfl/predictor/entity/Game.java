@@ -35,26 +35,93 @@ public class Game extends PanacheEntityBase {
 
     public Boolean predictedHomeWin;
 
+    // Multi-model predictions (stored as JSON-like string for simplicity)
+    public Double logRegProb;
+    public Double randomForestProb;
+    public Double xgboostProb;
+    public Double consensusProb;
+
+    // Transient field for template display
+    @Transient
+    public java.util.Map<String, Double> modelPredictions;
+
     public boolean wasHomeWin() {
         return completed && homeScore != null && awayScore != null && homeScore > awayScore;
     }
 
     // Helper methods for Qute templates
     public int getConfidencePercent() {
-        if (predictedHomeWinProbability == null) return 0;
-        if (predictedHomeWin != null && predictedHomeWin) {
-            return (int) (predictedHomeWinProbability * 100);
+        Double prob = consensusProb != null ? consensusProb : predictedHomeWinProbability;
+        if (prob == null) return 0;
+        boolean homeWin = prob > 0.5;
+        if (homeWin) {
+            return (int) (prob * 100);
         } else {
-            return (int) ((1 - predictedHomeWinProbability) * 100);
+            return (int) ((1 - prob) * 100);
         }
     }
 
     public String getPredictedWinnerName() {
-        if (predictedHomeWin != null && predictedHomeWin) {
+        Double prob = consensusProb != null ? consensusProb : predictedHomeWinProbability;
+        if (prob == null) return "Unknown";
+        boolean homeWin = prob > 0.5;
+        if (homeWin) {
             return homeTeam != null ? homeTeam.name : "Home Team";
         } else {
             return awayTeam != null ? awayTeam.name : "Away Team";
         }
+    }
+
+    // Multi-model helper methods
+    public int getLogRegPercent() {
+        return getWinnerPercent(logRegProb);
+    }
+
+    public int getRandomForestPercent() {
+        return getWinnerPercent(randomForestProb);
+    }
+
+    public int getXgboostPercent() {
+        return getWinnerPercent(xgboostProb);
+    }
+
+    public int getConsensusPercent() {
+        return getWinnerPercent(consensusProb);
+    }
+
+    private int getWinnerPercent(Double prob) {
+        if (prob == null) return 0;
+        return prob > 0.5 ? (int)(prob * 100) : (int)((1 - prob) * 100);
+    }
+
+    public String getLogRegWinner() {
+        return getWinnerName(logRegProb);
+    }
+
+    public String getRandomForestWinner() {
+        return getWinnerName(randomForestProb);
+    }
+
+    public String getXgboostWinner() {
+        return getWinnerName(xgboostProb);
+    }
+
+    public String getConsensusWinner() {
+        return getWinnerName(consensusProb);
+    }
+
+    private String getWinnerName(Double prob) {
+        if (prob == null) return "-";
+        boolean homeWin = prob > 0.5;
+        if (homeWin) {
+            return homeTeam != null ? homeTeam.abbreviation : "HOME";
+        } else {
+            return awayTeam != null ? awayTeam.abbreviation : "AWAY";
+        }
+    }
+
+    public boolean hasMultiModelPredictions() {
+        return logRegProb != null || randomForestProb != null || xgboostProb != null;
     }
 
     public String getFormattedGameDate() {

@@ -78,13 +78,21 @@ public class AdminResource {
                         .build();
             }
 
-            modelTrainer.train(completedGames);
-            modelInference.reloadModel();
+            var result = modelTrainer.trainAllModels(completedGames);
+            modelInference.reloadModels();
+
+            // Build accuracy map for response
+            Map<String, String> accuracies = new HashMap<>();
+            for (var entry : result.accuracies().entrySet()) {
+                accuracies.put(entry.getKey().displayName, String.format("%.1f%%", entry.getValue() * 100));
+            }
 
             return Response.ok(Map.of(
                     "status", "success",
-                    "message", "Model trained successfully",
-                    "trainingGames", completedGames.size()
+                    "message", "All models trained successfully",
+                    "trainingGames", result.trainingGames(),
+                    "modelsCount", result.models().size(),
+                    "accuracies", accuracies
             )).build();
         } catch (Exception e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)

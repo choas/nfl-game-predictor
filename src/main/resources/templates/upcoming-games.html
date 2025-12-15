@@ -187,8 +187,69 @@
 
         .confidence-fill {
             height: 100%;
-            background: #e53935;
-            border-radius: 2px;
+        }
+
+        .multi-model-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .model-pred {
+            text-align: center;
+            padding: 0.5rem;
+            background: #1e1e1e;
+            border-radius: 4px;
+        }
+
+        .model-name {
+            display: block;
+            font-size: 0.65rem;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+
+        .model-winner {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .model-conf {
+            display: block;
+            font-size: 0.75rem;
+            color: #e53935;
+        }
+
+        .consensus-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            background: #1a1a1a;
+            border-radius: 4px;
+            border: 1px solid #e53935;
+        }
+
+        .consensus-label {
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .consensus-winner {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #e53935;
+        }
+
+        .consensus-conf {
+            font-size: 0.875rem;
+            color: #e53935;
         }
 
         .espn-link {
@@ -279,7 +340,35 @@
                     <div class="team-names">{game.awayTeam.name} at {game.homeTeam.name}</div>
                 </div>
 
-                {#if game.predictedHomeWinProbability != null}
+                {#if game.hasMultiModelPredictions}
+                <div class="prediction-box">
+                    <div class="prediction-label">AI Predictions</div>
+                    <div class="multi-model-grid">
+                        <div class="model-pred">
+                            <span class="model-name">LogReg</span>
+                            <span class="model-winner">{game.logRegWinner}</span>
+                            <span class="model-conf">{game.logRegPercent}%</span>
+                        </div>
+                        <div class="model-pred">
+                            <span class="model-name">Forest</span>
+                            <span class="model-winner">{game.randomForestWinner}</span>
+                            <span class="model-conf">{game.randomForestPercent}%</span>
+                        </div>
+                        <div class="model-pred">
+                            <span class="model-name">XGBoost</span>
+                            <span class="model-winner">{game.xgboostWinner}</span>
+                            <span class="model-conf">{game.xgboostPercent}%</span>
+                        </div>
+                    </div>
+                    <div class="consensus-box">
+                        <span class="consensus-label">Consensus:</span>
+                        <span class="consensus-winner">{game.consensusWinner}</span>
+                        <span class="consensus-conf">{game.consensusPercent}%</span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: {game.consensusPercent}%"></div>
+                    </div>
+                {#else if game.predictedHomeWinProbability != null}
                 <div class="prediction-box">
                     <div class="prediction-label">Prediction</div>
                     <div class="prediction-winner">{game.predictedWinnerName} wins</div>
