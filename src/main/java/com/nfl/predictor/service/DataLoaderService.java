@@ -84,7 +84,7 @@ public class DataLoaderService {
         }
     }
 
-    @Transactional
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     public void loadGamesFromESPN(String dateRange) {
         LOG.infof("Loading games from ESPN API for date range: %s", dateRange);
         try {
@@ -305,6 +305,42 @@ public class DataLoaderService {
     public String getSeasonDateRange(int year) {
         // NFL season typically runs September through February
         return String.format("%d0901-%d0228", year, year + 1);
+    }
+
+    @Transactional
+    public void clearAllGames() {
+        long deleted = Game.deleteAll();
+        LOG.infof("Cleared %d games from database", deleted);
+    }
+
+    public int loadSingleSeason(int year) {
+        LOG.infof("Loading %d-%d season...", year, year + 1);
+        int gamesBeforeLoad = (int) Game.count();
+
+        // Load full season in one date range (ESPN handles it)
+        String dateRange = String.format("%d0901-%d0215", year, year + 1);
+
+        try {
+            loadGamesFromESPN(dateRange);
+        } catch (Exception e) {
+            LOG.warnf("Error loading season %d: %s", year, e.getMessage());
+        }
+
+        int gamesLoaded = (int) Game.count() - gamesBeforeLoad;
+        LOG.infof("Season %d-%d: loaded %d games", year, year + 1, gamesLoaded);
+        return gamesLoaded;
+    }
+
+    public int loadHistoricalSeasons(int startYear, int endYear) {
+        LOG.infof("Loading historical data from %d to %d seasons...", startYear, endYear);
+        int totalGamesLoaded = 0;
+
+        for (int year = startYear; year <= endYear; year++) {
+            totalGamesLoaded += loadSingleSeason(year);
+        }
+
+        LOG.infof("Historical data load complete. Total new games: %d", totalGamesLoaded);
+        return totalGamesLoaded;
     }
 
     @Transactional

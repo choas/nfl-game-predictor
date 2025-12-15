@@ -7,6 +7,7 @@ import com.nfl.predictor.ml.ModelTrainer;
 import com.nfl.predictor.service.DataLoaderService;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -234,6 +235,59 @@ public class AdminResource {
                     "message", "Upcoming games refreshed from ESPN",
                     "upcomingGames", upcomingCount,
                     "completedGames", Game.findCompleted().size()
+            )).build();
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(Map.of("error", e.getMessage()))
+                    .build();
+        }
+    }
+
+    @GET
+    @Path("/load/season")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response loadSingleSeason(@QueryParam("year") int year) {
+        try {
+            int gamesLoaded = dataLoaderService.loadSingleSeason(year);
+            return Response.ok(Map.of(
+                    "status", "success",
+                    "message", String.format("Season %d-%d loaded", year, year + 1),
+                    "gamesLoaded", gamesLoaded,
+                    "totalCompletedGames", Game.findCompleted().size()
+            )).build();
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(Map.of("error", e.getMessage()))
+                    .build();
+        }
+    }
+
+    @GET
+    @Path("/load/historical")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response loadHistoricalData(
+            @QueryParam("startYear") Integer startYear,
+            @QueryParam("endYear") Integer endYear,
+            @QueryParam("clear") @DefaultValue("false") boolean clearFirst) {
+        try {
+            // Default: 10 years of data ending with current season
+            // NFL season year = current year if Sep-Dec, previous year if Jan-Aug
+            int currentSeasonYear = java.time.LocalDate.now().getMonthValue() >= 9
+                    ? java.time.LocalDate.now().getYear()
+                    : java.time.LocalDate.now().getYear() - 1;
+
+            int effectiveEndYear = endYear != null ? endYear : currentSeasonYear;
+            int effectiveStartYear = startYear != null ? startYear : effectiveEndYear - 9;
+
+            if (clearFirst) {
+                dataLoaderService.clearAllGames();
+            }
+            int gamesLoaded = dataLoaderService.loadHistoricalSeasons(effectiveStartYear, effectiveEndYear);
+            return Response.ok(Map.of(
+                    "status", "success",
+                    "message", String.format("Historical data loaded from %d to %d", effectiveStartYear, effectiveEndYear),
+                    "newGamesLoaded", gamesLoaded,
+                    "totalCompletedGames", Game.findCompleted().size()
             )).build();
         } catch (Exception e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
