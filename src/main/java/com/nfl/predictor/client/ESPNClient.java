@@ -18,4 +18,8 @@ public interface ESPNClient {
     @GET
     @Path("/teams")
     ESPNTeamsResponse getTeams();
+
+    @GET
+    @Path("/teams/{id}")
+    ESPNTeamsResponse.ESPNSingleTeamResponse getTeam(@jakarta.ws.rs.PathParam("id") String teamId);
 }

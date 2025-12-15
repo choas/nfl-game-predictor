@@ -1,4 +1,13 @@
--- NFL Teams (all 32 teams) - 2025 Season Week 15 Standings
+-- NOTE: This file contains sample data for development.
+-- For real data, use the ESPN API endpoints:
+--   GET /api/admin/load/teams     - Load teams from ESPN
+--   GET /api/admin/sync-records   - Sync team records from ESPN
+--   GET /api/admin/load/games     - Load games from ESPN
+--   GET /api/admin/model/train    - Train the model
+--
+-- The sample data below will be overwritten when you call the ESPN endpoints.
+
+-- NFL Teams (all 32 teams) - Sample data
 -- AFC East
 INSERT INTO teams (id, espnId, name, abbreviation, wins, losses, pointsScored, pointsAllowed) VALUES (1, '2', 'Buffalo Bills', 'BUF', 11, 3, 462, 280);
 INSERT INTO teams (id, espnId, name, abbreviation, wins, losses, pointsScored, pointsAllowed) VALUES (2, '15', 'Miami Dolphins', 'MIA', 6, 8, 308, 350);

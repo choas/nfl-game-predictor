@@ -50,14 +50,32 @@ public class DataLoaderService {
                 for (var teamWrapper : league.teams) {
                     var teamDetails = teamWrapper.team;
                     Team existing = Team.findByEspnId(teamDetails.id);
-                    if (existing == null) {
-                        Team team = new Team();
-                        team.espnId = teamDetails.id;
-                        team.name = teamDetails.displayName != null ? teamDetails.displayName : teamDetails.name;
-                        team.abbreviation = teamDetails.abbreviation;
-                        team.persist();
-                        LOG.infof("Added team: %s", team.name);
+                    Team team = existing != null ? existing : new Team();
+
+                    team.espnId = teamDetails.id;
+                    team.name = teamDetails.displayName != null ? teamDetails.displayName : teamDetails.name;
+                    team.abbreviation = teamDetails.abbreviation;
+
+                    // Load record from ESPN team details
+                    if (teamDetails.record != null && teamDetails.record.items != null && !teamDetails.record.items.isEmpty()) {
+                        var totalRecord = teamDetails.record.items.get(0);
+                        if (totalRecord.stats != null) {
+                            for (var stat : totalRecord.stats) {
+                                if ("wins".equals(stat.name)) {
+                                    team.wins = (int) stat.value;
+                                } else if ("losses".equals(stat.name)) {
+                                    team.losses = (int) stat.value;
+                                } else if ("pointsFor".equals(stat.name)) {
+                                    team.pointsScored = (int) stat.value;
+                                } else if ("pointsAgainst".equals(stat.name)) {
+                                    team.pointsAllowed = (int) stat.value;
+                                }
+                            }
+                        }
                     }
+
+                    team.persist();
+                    LOG.infof("Loaded team: %s (%d-%d)", team.name, team.wins, team.losses);
                 }
             }
             LOG.infof("Teams loaded. Total: %d", Team.count());
@@ -190,6 +208,41 @@ public class DataLoaderService {
         } catch (Exception e) {
             return LocalDateTime.now();
         }
+    }
+
+    @Transactional
+    public void syncTeamRecordsFromESPN() {
+        LOG.info("Syncing team records from ESPN API...");
+        List<Team> teams = Team.listAll();
+        for (Team team : teams) {
+            try {
+                var response = espnClient.getTeam(team.espnId);
+                if (response != null && response.team != null && response.team.record != null) {
+                    var record = response.team.record;
+                    if (record.items != null && !record.items.isEmpty()) {
+                        var totalRecord = record.items.get(0);
+                        if (totalRecord.stats != null) {
+                            for (var stat : totalRecord.stats) {
+                                if ("wins".equals(stat.name)) {
+                                    team.wins = (int) stat.value;
+                                } else if ("losses".equals(stat.name)) {
+                                    team.losses = (int) stat.value;
+                                } else if ("pointsFor".equals(stat.name)) {
+                                    team.pointsScored = (int) stat.value;
+                                } else if ("pointsAgainst".equals(stat.name)) {
+                                    team.pointsAllowed = (int) stat.value;
+                                }
+                            }
+                        }
+                    }
+                    team.persist();
+                    LOG.infof("Updated: %s (%d-%d)", team.name, team.wins, team.losses);
+                }
+            } catch (Exception e) {
+                LOG.warnf("Error fetching record for %s: %s", team.name, e.getMessage());
+            }
+        }
+        LOG.info("Team records synced from ESPN.");
     }
 
     @Transactional

@@ -204,4 +204,22 @@ public class AdminResource {
                     .build();
         }
     }
+
+    @GET
+    @Path("/sync-records")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response syncTeamRecords() {
+        try {
+            dataLoaderService.syncTeamRecordsFromESPN();
+            return Response.ok(Map.of(
+                    "status", "success",
+                    "message", "Team records synced from ESPN",
+                    "totalTeams", Team.count()
+            )).build();
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(Map.of("error", e.getMessage()))
+                    .build();
+        }
+    }
 }

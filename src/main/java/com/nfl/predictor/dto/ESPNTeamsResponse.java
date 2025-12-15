@@ -28,5 +28,30 @@ public class ESPNTeamsResponse {
         public String name;
         public String abbreviation;
         public String displayName;
+        public ESPNRecord record;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ESPNRecord {
+        public List<ESPNRecordItem> items;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ESPNRecordItem {
+        public String type;
+        public String summary;
+        public List<ESPNStat> stats;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ESPNStat {
+        public String name;
+        public double value;
+    }
+
+    // Response for single team endpoint /teams/{id}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ESPNSingleTeamResponse {
+        public ESPNTeamDetails team;
     }
 }
