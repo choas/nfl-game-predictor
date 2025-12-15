@@ -12,6 +12,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Path("/results")
@@ -26,9 +28,17 @@ public class ResultsResource {
     @GET
     @Produces(MediaType.TEXT_HTML)
     public TemplateInstance get(@QueryParam("page") @DefaultValue("0") int page) {
-        // Get recent completed games with predictions
+        // Calculate current season start date
+        // NFL season starts in September, so if we're Jan-Aug, it's previous year's season
+        int currentSeasonYear = LocalDate.now().getMonthValue() >= 9
+                ? LocalDate.now().getYear()
+                : LocalDate.now().getYear() - 1;
+        LocalDateTime seasonStart = LocalDateTime.of(currentSeasonYear, 9, 1, 0, 0);
+
+        // Get current season completed games only, sorted latest first
         List<Game> allCompleted = Game.find(
-                "completed = true order by gameDate desc"
+                "completed = true and gameDate >= ?1 order by gameDate desc",
+                seasonStart
         ).list();
 
         // Calculate accuracy stats
@@ -52,6 +62,8 @@ public class ResultsResource {
                 ? allCompleted.subList(fromIndex, toIndex)
                 : List.of();
 
+        String seasonLabel = currentSeasonYear + "-" + (currentSeasonYear + 1);
+
         return template
                 .data("games", gamesForPage)
                 .data("currentPage", page)
@@ -61,6 +73,7 @@ public class ResultsResource {
                 .data("hasNext", page < totalPages - 1)
                 .data("gamesWithPredictions", gamesWithPredictions)
                 .data("correctPredictions", correctPredictions)
-                .data("accuracy", String.format("%.1f", accuracy));
+                .data("accuracy", String.format("%.1f", accuracy))
+                .data("season", seasonLabel);
     }
 }
