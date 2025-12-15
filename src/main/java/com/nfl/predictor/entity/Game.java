@@ -75,4 +75,42 @@ public class Game extends PanacheEntityBase {
     public static List<Game> findUpcoming() {
         return list("completed = false and gameDate > ?1 order by gameDate", LocalDateTime.now());
     }
+
+    public static List<Game> findRecentCompleted(int limit) {
+        return find("completed = true order by gameDate desc").page(0, limit).list();
+    }
+
+    // Helper for results page - actual winner name
+    public String getActualWinnerName() {
+        if (!completed || homeScore == null || awayScore == null) return "TBD";
+        if (homeScore > awayScore) {
+            return homeTeam != null ? homeTeam.name : "Home Team";
+        } else if (awayScore > homeScore) {
+            return awayTeam != null ? awayTeam.name : "Away Team";
+        }
+        return "Tie";
+    }
+
+    // Helper - was prediction correct?
+    public boolean wasPredictionCorrect() {
+        if (!completed || predictedHomeWin == null || homeScore == null || awayScore == null) {
+            return false;
+        }
+        boolean actualHomeWin = homeScore > awayScore;
+        return predictedHomeWin == actualHomeWin;
+    }
+
+    // Helper - score display like "24-17"
+    public String getScoreDisplay() {
+        if (homeScore == null || awayScore == null) return "-";
+        return homeScore + "-" + awayScore;
+    }
+
+    // Helper - formatted short date for results
+    public String getShortDate() {
+        if (gameDate == null) return "";
+        java.time.format.DateTimeFormatter formatter =
+            java.time.format.DateTimeFormatter.ofPattern("MMM d");
+        return gameDate.format(formatter);
+    }
 }

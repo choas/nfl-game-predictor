@@ -95,33 +95,61 @@
         }
 
         .matchup {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            text-align: center;
             margin-bottom: 1.5rem;
         }
 
-        .team {
-            text-align: center;
-            flex: 1;
+        .matchup-text {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
         }
 
         .team-abbrev {
-            font-size: 2rem;
+            font-size: 1.5rem;
             font-weight: 700;
-            margin-bottom: 0.25rem;
         }
 
-        .team-name {
-            font-size: 0.75rem;
+        .team-record {
+            font-size: 0.875rem;
             color: #888;
         }
 
-        .vs-icon {
-            width: 24px;
-            height: 24px;
-            margin: 0 1rem;
-            opacity: 0.5;
+        .at-symbol {
+            font-size: 1.25rem;
+            color: #e53935;
+            font-weight: 700;
+            margin: 0 0.25rem;
+        }
+
+        .team-names {
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .nav-links a {
+            color: #888;
+            text-decoration: none;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-links a.active {
+            color: #e53935;
+            border-bottom: 2px solid #e53935;
+        }
+
+        .nav-links a:hover {
+            color: #fff;
         }
 
         .prediction-box {
@@ -213,8 +241,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>NFL</h1>
-            <p class="subtitle">Upcoming Games - AI Predictions</p>
+            <h1>NFL Game Predictor</h1>
+            <nav class="nav-links">
+                <a href="/results" >Results</a>
+                <a href="/upcoming-games" class="active">Upcoming</a>
+            </nav>
         </header>
         <div class="header-line"></div>
 
@@ -238,18 +269,14 @@
             <div class="game-card">
                 <div class="game-date">{game.formattedGameDate}</div>
                 <div class="matchup">
-                    <div class="team">
-                        <div class="team-abbrev">{game.awayTeam.abbreviation}</div>
-                        <div class="team-name">{game.awayTeam.name}</div>
+                    <div class="matchup-text">
+                        <span class="team-abbrev">{game.awayTeam.abbreviation}</span>
+                        <span class="team-record">({game.awayTeam.record})</span>
+                        <span class="at-symbol">@</span>
+                        <span class="team-abbrev">{game.homeTeam.abbreviation}</span>
+                        <span class="team-record">({game.homeTeam.record})</span>
                     </div>
-                    <svg class="vs-icon" viewBox="0 0 24 24" fill="currentColor">
-                        <ellipse cx="12" cy="12" rx="10" ry="6" fill="none" stroke="currentColor" stroke-width="2"/>
-                        <line x1="12" y1="6" x2="12" y2="18" stroke="currentColor" stroke-width="1"/>
-                    </svg>
-                    <div class="team">
-                        <div class="team-abbrev">{game.homeTeam.abbreviation}</div>
-                        <div class="team-name">{game.homeTeam.name}</div>
-                    </div>
+                    <div class="team-names">{game.awayTeam.name} at {game.homeTeam.name}</div>
                 </div>
 
                 {#if game.predictedHomeWinProbability != null}

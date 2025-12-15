@@ -295,4 +295,46 @@ public class AdminResource {
                     .build();
         }
     }
+
+    @GET
+    @Path("/backfill-predictions")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Transactional
+    public Response backfillPredictions() {
+        try {
+            List<Game> completed = Game.findCompleted();
+            int updated = 0;
+            int correct = 0;
+
+            for (Game g : completed) {
+                if (g.predictedHomeWin == null && g.homeTeam != null && g.awayTeam != null) {
+                    try {
+                        var result = modelInference.predict(g);
+                        g.predictedHomeWinProbability = result.homeWinProbability();
+                        g.predictedHomeWin = result.homeWinPredicted();
+                        g.persist();
+                        updated++;
+
+                        if (g.wasPredictionCorrect()) {
+                            correct++;
+                        }
+                    } catch (Exception e) {
+                        // Skip games where prediction fails
+                    }
+                }
+            }
+
+            return Response.ok(Map.of(
+                    "status", "success",
+                    "message", "Predictions backfilled for completed games",
+                    "gamesUpdated", updated,
+                    "correctPredictions", correct,
+                    "accuracy", updated > 0 ? String.format("%.1f%%", (double) correct / updated * 100) : "N/A"
+            )).build();
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(Map.of("error", e.getMessage()))
+                    .build();
+        }
+    }
 }

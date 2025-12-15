@@ -48,6 +48,11 @@ public class Team extends PanacheEntityBase {
         return played > 0 ? pointsScored / played : 21;
     }
 
+    // Returns record as "W-L" format for display
+    public String getRecord() {
+        return wins + "-" + losses;
+    }
+
     public static Team findByEspnId(String espnId) {
         return find("espnId", espnId).firstResult();
     }
