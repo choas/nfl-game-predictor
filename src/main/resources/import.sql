@@ -1,7 +1,7 @@
 -- NFL Teams (all 32 teams)
 -- AFC East
 INSERT INTO teams (id, espnId, name, abbreviation, wins, losses, pointsScored, pointsAllowed) VALUES (1, '2', 'Buffalo Bills', 'BUF', 11, 3, 448, 294);
-INSERT INTO teams (id, espnId, name, abbreviation, wins, losses, pointsScored, pointsAllowed) VALUES (2, '20', 'Miami Dolphins', 'MIA', 6, 8, 294, 336);
+INSERT INTO teams (id, espnId, name, abbreviation, wins, losses, pointsScored, pointsAllowed) VALUES (2, '15', 'Miami Dolphins', 'MIA', 6, 8, 294, 336);
 INSERT INTO teams (id, espnId, name, abbreviation, wins, losses, pointsScored, pointsAllowed) VALUES (3, '17', 'New England Patriots', 'NE', 3, 11, 224, 364);
 INSERT INTO teams (id, espnId, name, abbreviation, wins, losses, pointsScored, pointsAllowed) VALUES (4, '20', 'New York Jets', 'NYJ', 4, 10, 252, 350);
 
@@ -140,29 +140,29 @@ INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, aw
 INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (70, '401671858', 9, 11, '2024-12-01 13:00:00', 23, 20, true);
 
 -- Week 15 (Upcoming games for predictions)
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (71, '401671859', 30, 1, '2024-12-15 16:25:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (72, '401671860', 8, 19, '2024-12-15 16:25:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (73, '401671861', 22, 1, '2024-12-15 16:25:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (74, '401671862', 14, 7, '2024-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (75, '401671863', 24, 21, '2024-12-16 20:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (76, '401671864', 25, 18, '2024-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (77, '401671865', 6, 12, '2024-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (78, '401671866', 28, 16, '2024-12-15 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (71, '401671859', 30, 1, '2025-12-21 16:25:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (72, '401671860', 8, 19, '2025-12-21 16:25:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (73, '401671861', 22, 1, '2025-12-21 16:25:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (74, '401671862', 14, 7, '2025-12-21 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (75, '401671863', 24, 21, '2025-12-22 20:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (76, '401671864', 25, 18, '2025-12-21 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (77, '401671865', 6, 12, '2025-12-21 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (78, '401671866', 28, 16, '2025-12-21 13:00:00', null, null, false);
 
 -- Week 16 (More future games)
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (79, '401671867', 14, 9, '2024-12-21 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (80, '401671868', 19, 20, '2024-12-22 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (81, '401671869', 22, 21, '2024-12-22 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (82, '401671870', 5, 8, '2024-12-21 16:30:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (83, '401671871', 24, 32, '2024-12-22 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (84, '401671872', 13, 6, '2024-12-21 16:05:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (85, '401671873', 1, 3, '2024-12-22 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (86, '401671874', 23, 27, '2024-12-23 20:15:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (79, '401671867', 14, 9, '2025-12-28 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (80, '401671868', 19, 20, '2025-12-28 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (81, '401671869', 22, 21, '2025-12-28 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (82, '401671870', 5, 8, '2025-12-28 16:30:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (83, '401671871', 24, 32, '2025-12-28 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (84, '401671872', 13, 6, '2025-12-28 16:05:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (85, '401671873', 1, 3, '2025-12-28 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (86, '401671874', 23, 27, '2025-12-29 20:15:00', null, null, false);
 
 -- Week 17 (Christmas games and beyond)
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (87, '401671875', 14, 8, '2024-12-25 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (88, '401671876', 5, 9, '2024-12-25 16:30:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (89, '401671877', 22, 31, '2024-12-29 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (90, '401671878', 24, 23, '2024-12-29 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (87, '401671875', 14, 8, '2025-12-25 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (88, '401671876', 5, 9, '2025-12-25 16:30:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (89, '401671877', 22, 31, '2026-01-04 13:00:00', null, null, false);
+INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (90, '401671878', 24, 23, '2026-01-04 13:00:00', null, null, false);
 
 -- Note: Sequence values are automatically managed by Hibernate

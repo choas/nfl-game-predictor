@@ -104,6 +104,8 @@ These fail with H2 database.
 
 **Impact:** The prediction endpoint returns empty results when all sample games have dates in the past.
 
+**Fix Applied:** Updated sample game dates from 2024 to 2025/2026 to ensure upcoming games appear.
+
 **Suggestion:**
 - Use relative date calculations in sample data
 - Or document how to update sample data with current dates
@@ -113,17 +115,57 @@ These fail with H2 database.
 
 ### 6. Duplicate ESPN IDs in Sample Data
 
-**Problem:** When creating comprehensive sample data for all 32 NFL teams, care must be taken to ensure unique `espnId` values. If duplicates exist, ON CONFLICT clauses may cause teams to be skipped.
+**Problem:** The Miami Dolphins and New York Jets both had espnId = '20', causing only 31 teams to be loaded instead of 32.
 
-**Example Issue:**
-- Oakland Raiders: espnId = 22
-- Arizona Cardinals: espnId = 22 (incorrect - should be 22, but Raiders should be different)
-
-**Impact:** Only 31 teams loaded instead of 32.
+**Fix Applied:** Changed Miami Dolphins espnId from '20' to '15' (correct ESPN ID).
 
 ---
 
-### 7. Dev Services Configuration
+### 7. Qute Template Syntax Issues
+
+**Problem:** The Qute template (upcoming-games.html) contained several syntax errors:
+
+1. **Java class access in templates**: `{java.time.format.DateTimeFormatter.ofPattern(...)}` doesn't work - Qute can't access Java classes directly inline.
+
+2. **Method calls on primitives**: Expressions like `{game.homeTeam.averagePointsScored.intValue}` don't work because:
+   - `getAveragePointsScored()` returns primitive `double`, not `Double`
+   - Even with `Double`, Qute requires `intValue()` method call syntax, not property access
+
+3. **Math expressions**: Complex expressions like `{(game.predictedHomeWinProbability * 100).intValue}` are not valid Qute syntax.
+
+**Fix Applied:** Added helper methods to entity classes:
+
+```java
+// In Team.java
+public int getPpg() {
+    int played = wins + losses;
+    return played > 0 ? pointsScored / played : 21;
+}
+
+// In Game.java
+public String getFormattedGameDate() {
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy 'at' h:mm a");
+    return gameDate.format(formatter);
+}
+
+public int getConfidencePercent() {
+    if (predictedHomeWin) {
+        return (int) (predictedHomeWinProbability * 100);
+    } else {
+        return (int) ((1 - predictedHomeWinProbability) * 100);
+    }
+}
+
+public String getPredictedWinnerName() {
+    return predictedHomeWin ? homeTeam.name : awayTeam.name;
+}
+```
+
+**Suggestion:** The tutorial should either provide the complete Qute template with correct syntax, or demonstrate how to create template-friendly helper methods in entity classes.
+
+---
+
+### 8. Dev Services Configuration
 
 **Problem:** The configuration `quarkus.datasource.devservices.enabled=false` should only apply to production, not dev mode.
 
@@ -172,15 +214,19 @@ After applying all fixes, the application runs successfully:
 
 # Verify teams loaded
 curl http://localhost:8080/api/admin/teams | jq 'length'
-# Result: 31
+# Result: 32
 
 # Train the model
 curl http://localhost:8080/api/admin/model/train
-# Result: {"status":"success","message":"Model trained successfully","trainingGames":67}
+# Result: {"status":"success","message":"Model trained successfully","trainingGames":70}
 
 # Check model status
 curl http://localhost:8080/api/admin/model/status
-# Result: {"totalTeams":31,"modelExists":true,"completedGames":67,"upcomingGames":0}
+# Result: {"totalTeams":32,"modelExists":true,"completedGames":70,"upcomingGames":20}
+
+# Get predictions
+curl http://localhost:8080/api/admin/predictions | jq '.[0]'
+# Result: {"gameId":74,"predictedWinner":"Kansas City Chiefs","espnId":"401671862",...}
 
 # UI accessible at
 http://localhost:8080/upcoming-games
@@ -192,10 +238,19 @@ http://localhost:8080/upcoming-games
 
 The tutorial provides an excellent foundation for building ML applications with Quarkus and Tribuo. The core concepts are sound, and the architecture is well-designed. The issues identified are primarily:
 - API version mismatches in Tribuo
-- Missing infrastructure prerequisites
+- Missing infrastructure prerequisites (Docker/Podman)
 - Incomplete code listings
+- Qute template syntax errors
+- Sample data requiring date updates
 
-With the fixes documented above, the application works as intended and successfully trains a logistic regression model on NFL game data to predict outcomes.
+With the fixes documented above, the application works as intended:
+- All 32 NFL teams loaded correctly
+- 70 completed games used for training
+- 20 upcoming games with predictions
+- ML model (logistic regression) successfully predicts game outcomes
+- Web UI displays predictions with confidence percentages
+
+The model predicts strong home team advantages for top teams like Kansas City Chiefs, Detroit Lions, and Minnesota Vikings, which aligns with their strong 2024 season records.
 
 ---
 

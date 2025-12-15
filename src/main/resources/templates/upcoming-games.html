@@ -226,14 +226,14 @@
             {#for game in games}
             <div class="game-card">
                 <div class="game-date">
-                    {game.gameDate.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy 'at' h:mm a"))}
+                    {game.formattedGameDate}
                 </div>
                 <div class="matchup">
                     <div class="team">
                         <div class="team-name">{game.awayTeam.name}</div>
                         <div class="team-stats">
                             {game.awayTeam.wins}-{game.awayTeam.losses} |
-                            PPG: {game.awayTeam.averagePointsScored.intValue}
+                            PPG: {game.awayTeam.ppg}
                         </div>
                     </div>
                     <div class="vs">@</div>
@@ -241,7 +241,7 @@
                         <div class="team-name">{game.homeTeam.name}</div>
                         <div class="team-stats">
                             {game.homeTeam.wins}-{game.homeTeam.losses} |
-                            PPG: {game.homeTeam.averagePointsScored.intValue}
+                            PPG: {game.homeTeam.ppg}
                         </div>
                     </div>
                 </div>
@@ -249,19 +249,15 @@
                 <div class="prediction">
                     <div class="prediction-bar">
                         <div class="prediction-fill {#if game.predictedHomeWin}home-favored{#else}away-favored{/if}"
-                             style="width: {#if game.predictedHomeWin}{(game.predictedHomeWinProbability * 100).intValue}{#else}{((1 - game.predictedHomeWinProbability) * 100).intValue}{/if}%">
+                             style="width: {game.confidencePercent}%">
                         </div>
                     </div>
                     <div class="prediction-details">
                         <span class="winner-label">
-                            Predicted: {#if game.predictedHomeWin}{game.homeTeam.name}{#else}{game.awayTeam.name}{/if}
+                            Predicted: {game.predictedWinnerName}
                         </span>
                         <span class="probability">
-                            {#if game.predictedHomeWin}
-                                {(game.predictedHomeWinProbability * 100).intValue}% confidence
-                            {#else}
-                                {((1 - game.predictedHomeWinProbability) * 100).intValue}% confidence
-                            {/if}
+                            {game.confidencePercent}% confidence
                         </span>
                     </div>
                 </div>

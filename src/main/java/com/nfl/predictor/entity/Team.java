@@ -39,6 +39,12 @@ public class Team extends PanacheEntity {
         return played > 0 ? (double) pointsAllowed / played : 21.0;
     }
 
+    // Helper method for Qute templates - returns integer PPG
+    public int getPpg() {
+        int played = wins + losses;
+        return played > 0 ? pointsScored / played : 21;
+    }
+
     public static Team findByEspnId(String espnId) {
         return find("espnId", espnId).firstResult();
     }
