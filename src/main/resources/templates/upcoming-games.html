@@ -190,17 +190,20 @@
         }
 
         .multi-model-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            display: flex;
+            flex-wrap: wrap;
             gap: 0.5rem;
             margin-bottom: 0.75rem;
+            justify-content: center;
         }
 
         .model-pred {
             text-align: center;
-            padding: 0.5rem;
+            padding: 0.5rem 0.75rem;
             background: #1e1e1e;
             border-radius: 4px;
+            min-width: 70px;
+            flex: 1;
         }
 
         .model-name {
@@ -344,21 +347,27 @@
                 <div class="prediction-box">
                     <div class="prediction-label">AI Predictions</div>
                     <div class="multi-model-grid">
+                        {#if game.logRegProb != null}
                         <div class="model-pred">
                             <span class="model-name">LogReg</span>
                             <span class="model-winner">{game.logRegWinner}</span>
                             <span class="model-conf">{game.logRegPercent}%</span>
                         </div>
+                        {/if}
+                        {#if game.randomForestProb != null}
                         <div class="model-pred">
                             <span class="model-name">Forest</span>
                             <span class="model-winner">{game.randomForestWinner}</span>
                             <span class="model-conf">{game.randomForestPercent}%</span>
                         </div>
+                        {/if}
+                        {#if game.xgboostProb != null}
                         <div class="model-pred">
                             <span class="model-name">XGBoost</span>
                             <span class="model-winner">{game.xgboostWinner}</span>
                             <span class="model-conf">{game.xgboostPercent}%</span>
                         </div>
+                        {/if}
                     </div>
                     <div class="consensus-box">
                         <span class="consensus-label">Consensus:</span>
