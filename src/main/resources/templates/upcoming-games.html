@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NFL Game Predictions</title>
+    <title>NFL - Upcoming Games - AI Predictions</title>
     <style>
         * {
             margin: 0;
@@ -12,285 +12,280 @@
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #121212;
             min-height: 100vh;
             color: #fff;
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
             padding: 2rem;
         }
 
         header {
-            text-align: center;
-            margin-bottom: 3rem;
+            margin-bottom: 1rem;
         }
 
         h1 {
-            font-size: 2.5rem;
-            margin-bottom: 0.5rem;
-            background: linear-gradient(90deg, #00d4ff, #7c3aed);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
         }
 
         .subtitle {
-            color: #a0aec0;
-            font-size: 1.1rem;
+            color: #888;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-line {
+            height: 3px;
+            background: #e53935;
+            margin: 1rem 0 2rem 0;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .pagination button, .pagination .page-num {
+            padding: 0.5rem 1rem;
+            border: 1px solid #333;
+            background: transparent;
+            color: #fff;
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+
+        .pagination .page-num.active {
+            background: #e53935;
+            border-color: #e53935;
+        }
+
+        .pagination .page-info {
+            color: #888;
+            margin-left: 1rem;
         }
 
         .games-grid {
             display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
             gap: 1.5rem;
         }
 
         .game-card {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 16px;
+            background: #1e1e1e;
+            border-radius: 8px;
             padding: 1.5rem;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        .game-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid #2a2a2a;
         }
 
         .game-date {
-            color: #a0aec0;
-            font-size: 0.875rem;
-            margin-bottom: 1rem;
+            color: #888;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
         }
 
         .matchup {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem;
+            margin-bottom: 1.5rem;
         }
 
         .team {
-            flex: 1;
             text-align: center;
+            flex: 1;
+        }
+
+        .team-abbrev {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
         }
 
         .team-name {
-            font-size: 1.25rem;
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .vs-icon {
+            width: 24px;
+            height: 24px;
+            margin: 0 1rem;
+            opacity: 0.5;
+        }
+
+        .prediction-box {
+            background: #252525;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .prediction-label {
+            font-size: 0.7rem;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .prediction-winner {
+            font-size: 1rem;
             font-weight: 600;
             margin-bottom: 0.5rem;
         }
 
-        .team-stats {
+        .confidence {
             font-size: 0.875rem;
-            color: #a0aec0;
-        }
-
-        .vs {
-            font-size: 1rem;
-            color: #6b7280;
-            font-weight: 500;
-        }
-
-        .prediction {
-            margin-top: 1rem;
-            padding-top: 1rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .prediction-bar {
-            height: 8px;
-            background: #374151;
-            border-radius: 4px;
-            overflow: hidden;
+            color: #e53935;
             margin-bottom: 0.75rem;
         }
 
-        .prediction-fill {
+        .confidence-bar {
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
             height: 100%;
-            border-radius: 4px;
-            transition: width 0.5s ease;
+            background: #e53935;
+            border-radius: 2px;
         }
 
-        .prediction-fill.home-favored {
-            background: linear-gradient(90deg, #10b981, #059669);
-        }
-
-        .prediction-fill.away-favored {
-            background: linear-gradient(90deg, #f59e0b, #d97706);
-        }
-
-        .prediction-details {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.875rem;
-        }
-
-        .winner-label {
-            color: #10b981;
-            font-weight: 600;
-        }
-
-        .probability {
-            color: #a0aec0;
-        }
-
-        .pagination {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            margin-top: 2rem;
-        }
-
-        .pagination a, .pagination span {
-            padding: 0.75rem 1.5rem;
-            border-radius: 8px;
+        .espn-link {
+            display: block;
+            text-align: center;
+            color: #e53935;
             text-decoration: none;
-            transition: background 0.2s;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding-top: 0.5rem;
         }
 
-        .pagination a {
-            background: rgba(255, 255, 255, 0.1);
-            color: #fff;
-        }
-
-        .pagination a:hover {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        .pagination .current {
-            background: linear-gradient(90deg, #00d4ff, #7c3aed);
-            color: #fff;
-        }
-
-        .pagination .disabled {
-            background: rgba(255, 255, 255, 0.05);
-            color: #6b7280;
-            cursor: not-allowed;
+        .espn-link:hover {
+            text-decoration: underline;
         }
 
         .no-games {
             text-align: center;
             padding: 3rem;
-            color: #a0aec0;
+            color: #888;
         }
 
         .no-games h2 {
             margin-bottom: 1rem;
+            color: #fff;
         }
 
         .admin-link {
             display: inline-block;
             margin-top: 1rem;
             padding: 0.75rem 1.5rem;
-            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            background: #e53935;
             color: #fff;
             text-decoration: none;
-            border-radius: 8px;
-            font-weight: 500;
-        }
-
-        .admin-link:hover {
-            opacity: 0.9;
+            border-radius: 4px;
+            font-size: 0.875rem;
         }
 
         footer {
             text-align: center;
             margin-top: 3rem;
             padding-top: 2rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            color: #6b7280;
+            border-top: 1px solid #2a2a2a;
+            color: #666;
+            font-size: 0.875rem;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>NFL Game Predictions</h1>
-            <p class="subtitle">Powered by Machine Learning with Tribuo</p>
+            <h1>NFL</h1>
+            <p class="subtitle">Upcoming Games - AI Predictions</p>
         </header>
+        <div class="header-line"></div>
 
         {#if games.isEmpty}
         <div class="no-games">
             <h2>No Upcoming Games</h2>
             <p>There are no upcoming games to display.</p>
-            <p>Make sure the model is trained and data is loaded.</p>
-            <a href="/api/admin/model/status" class="admin-link">Check Model Status</a>
+            <p>Load games from ESPN and train the model first.</p>
+            <a href="/api/admin/refresh-games" class="admin-link">Load Games from ESPN</a>
         </div>
         {#else}
+
+        <div class="pagination">
+            <button onclick="location.href='/upcoming-games?page={currentPage - 1}'" {#if !hasPrevious}disabled{/if}>PREVIOUS</button>
+            {#for i in 1..totalPages}
+            <span class="page-num {#if i == currentPage + 1}active{/if}" onclick="location.href='/upcoming-games?page={i - 1}'">{i}</span>
+            {/for}
+            <button onclick="location.href='/upcoming-games?page={currentPage + 1}'" {#if !hasNext}disabled{/if}>NEXT</button>
+            <span class="page-info">1-{games.size} of {totalGames}</span>
+        </div>
+
         <div class="games-grid">
             {#for game in games}
             <div class="game-card">
-                <div class="game-date">
-                    {game.formattedGameDate}
-                </div>
+                <div class="game-date">{game.formattedGameDate}</div>
                 <div class="matchup">
                     <div class="team">
+                        <div class="team-abbrev">{game.awayTeam.abbreviation}</div>
                         <div class="team-name">{game.awayTeam.name}</div>
-                        <div class="team-stats">
-                            {game.awayTeam.wins}-{game.awayTeam.losses} |
-                            PPG: {game.awayTeam.ppg}
-                        </div>
                     </div>
-                    <div class="vs">@</div>
+                    <svg class="vs-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <ellipse cx="12" cy="12" rx="10" ry="6" fill="none" stroke="currentColor" stroke-width="2"/>
+                        <line x1="12" y1="6" x2="12" y2="18" stroke="currentColor" stroke-width="1"/>
+                    </svg>
                     <div class="team">
+                        <div class="team-abbrev">{game.homeTeam.abbreviation}</div>
                         <div class="team-name">{game.homeTeam.name}</div>
-                        <div class="team-stats">
-                            {game.homeTeam.wins}-{game.homeTeam.losses} |
-                            PPG: {game.homeTeam.ppg}
-                        </div>
                     </div>
                 </div>
+
                 {#if game.predictedHomeWinProbability != null}
-                <div class="prediction">
-                    <div class="prediction-bar">
-                        <div class="prediction-fill {#if game.predictedHomeWin}home-favored{#else}away-favored{/if}"
-                             style="width: {game.confidencePercent}%">
-                        </div>
-                    </div>
-                    <div class="prediction-details">
-                        <span class="winner-label">
-                            Predicted: {game.predictedWinnerName}
-                        </span>
-                        <span class="probability">
-                            {game.confidencePercent}% confidence
-                        </span>
+                <div class="prediction-box">
+                    <div class="prediction-label">Prediction</div>
+                    <div class="prediction-winner">{game.predictedWinnerName} wins</div>
+                    <div class="confidence">{game.confidencePercent}% confidence</div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: {game.confidencePercent}%"></div>
                     </div>
                 </div>
                 {#else}
-                <div class="prediction">
-                    <div class="prediction-details">
-                        <span class="probability">Prediction unavailable - train model first</span>
-                    </div>
+                <div class="prediction-box">
+                    <div class="prediction-label">Prediction</div>
+                    <div class="prediction-winner">Unavailable</div>
+                    <div class="confidence">Train model first</div>
                 </div>
                 {/if}
+
+                <a href="https://www.espn.com/nfl/game/_/gameId/{game.espnId}" target="_blank" class="espn-link">Details on ESPN</a>
             </div>
             {/for}
         </div>
 
-        <div class="pagination">
-            {#if hasPrevious}
-            <a href="/upcoming-games?page={currentPage - 1}">Previous</a>
-            {#else}
-            <span class="disabled">Previous</span>
-            {/if}
-
-            <span class="current">Page {currentPage + 1} of {totalPages}</span>
-
-            {#if hasNext}
-            <a href="/upcoming-games?page={currentPage + 1}">Next</a>
-            {#else}
-            <span class="disabled">Next</span>
-            {/if}
+        <div class="pagination" style="margin-top: 2rem;">
+            <button onclick="location.href='/upcoming-games?page={currentPage - 1}'" {#if !hasPrevious}disabled{/if}>PREVIOUS</button>
+            <span class="page-info">Page {currentPage + 1} of {totalPages}</span>
+            <button onclick="location.href='/upcoming-games?page={currentPage + 1}'" {#if !hasNext}disabled{/if}>NEXT</button>
         </div>
         {/if}
 
         <footer>
-            <p>NFL Game Predictor - Built with Quarkus, Tribuo ML &amp; Java 21</p>
+            <p>NFL Game Predictor - Built with Quarkus, Tribuo ML & Java 21</p>
         </footer>
     </div>
 </body>

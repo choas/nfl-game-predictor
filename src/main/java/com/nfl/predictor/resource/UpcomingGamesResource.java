@@ -66,6 +66,7 @@ public class UpcomingGamesResource {
                 .data("games", gamesForPage)
                 .data("currentPage", page)
                 .data("totalPages", totalPages)
+                .data("totalGames", totalGames)
                 .data("hasPrevious", page > 0)
                 .data("hasNext", page < totalPages - 1);
     }
