@@ -55,8 +55,18 @@ public class ModelInference {
 
         var prediction = model.predict(ex);
         var scores = prediction.getOutputScores();
-        var homeScore = scores.get("HOME_WIN");
-        double prob = homeScore != null ? homeScore.getScore() : 0.5;
+
+        // Get scores for both outcomes
+        var homeScoreLabel = scores.get("HOME_WIN");
+        var awayScoreLabel = scores.get("AWAY_WIN");
+
+        double homeScore = homeScoreLabel != null ? homeScoreLabel.getScore() : 0.0;
+        double awayScore = awayScoreLabel != null ? awayScoreLabel.getScore() : 0.0;
+
+        // Normalize to get actual probability (softmax)
+        double expHome = Math.exp(homeScore);
+        double expAway = Math.exp(awayScore);
+        double prob = expHome / (expHome + expAway);
 
         return new PredictionResult(prob, prob > 0.5);
     }
