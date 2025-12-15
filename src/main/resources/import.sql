@@ -148,35 +148,6 @@ INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, aw
 INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (69, '401671857', 16, 25, '2025-11-30 16:05:00', 28, 21, true);
 INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (70, '401671858', 9, 11, '2025-11-30 13:00:00', 31, 14, true);
 
--- Week 15 - Today's Games (December 15, 2025 - Sunday)
--- 1pm ET Games
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (71, '401671859', 6, 12, '2025-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (72, '401671860', 25, 18, '2025-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (73, '401671861', 9, 2, '2025-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (74, '401671862', 28, 16, '2025-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (75, '401671863', 17, 26, '2025-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (76, '401671864', 10, 13, '2025-12-15 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (77, '401671865', 3, 29, '2025-12-15 13:00:00', null, null, false);
--- 4pm ET Games
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (78, '401671866', 14, 7, '2025-12-15 16:25:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (79, '401671867', 19, 8, '2025-12-15 16:25:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (80, '401671868', 30, 4, '2025-12-15 16:05:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (81, '401671869', 22, 1, '2025-12-15 16:25:00', null, null, false);
--- Sunday Night Football
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (82, '401671870', 24, 21, '2025-12-15 20:20:00', null, null, false);
-
--- Monday Night Football (December 16, 2025)
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (83, '401671871', 23, 32, '2025-12-16 20:15:00', null, null, false);
-
--- Week 16 (December 21-22, 2025)
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (84, '401671872', 5, 8, '2025-12-21 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (85, '401671873', 22, 21, '2025-12-21 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (86, '401671874', 1, 3, '2025-12-21 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (87, '401671875', 14, 9, '2025-12-21 16:25:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (88, '401671876', 19, 20, '2025-12-21 16:25:00', null, null, false);
-
--- Christmas Games (December 25, 2025)
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (89, '401671877', 14, 8, '2025-12-25 13:00:00', null, null, false);
-INSERT INTO games (id, espnId, homeTeam_id, awayTeam_id, gameDate, homeScore, awayScore, completed) VALUES (90, '401671878', 5, 9, '2025-12-25 16:30:00', null, null, false);
-
--- Note: Sequence values are automatically managed by Hibernate
+-- Upcoming Games
+-- NOTE: The sample upcoming games have been removed.
+-- To load real upcoming games from ESPN, call: GET /api/admin/refresh-games

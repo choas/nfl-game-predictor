@@ -71,20 +71,100 @@ And added H2 dependency to `pom.xml`:
 
 ---
 
-### 3. PostgreSQL-Specific SQL in import.sql
+### 3. Hibernate ID Sequence Conflicts with Sample Data
 
-**Problem:** The `import.sql` file would typically include PostgreSQL-specific statements like:
-```sql
-SELECT setval('teams_id_seq', 100);
+**Problem:** When using `PanacheEntity` (which uses auto-generated IDs) combined with `import.sql` that inserts records with explicit IDs (1-70), Hibernate's sequence generator doesn't know about these IDs. When new records are inserted (e.g., from ESPN API), the generated IDs conflict with existing ones.
+
+**Error Encountered:**
+```
+Unique index or primary key violation: PRIMARY KEY ON PUBLIC.GAMES(ID)
 ```
 
-These fail with H2 database.
+**Fix Applied:** Changed entities from `PanacheEntity` to `PanacheEntityBase` with explicit sequence configuration:
 
-**Fix Applied:** Removed PostgreSQL-specific sequence statements and relied on Hibernate's automatic ID generation.
+```java
+@Entity
+@Table(name = "games")
+public class Game extends PanacheEntityBase {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "game_seq")
+    @SequenceGenerator(name = "game_seq", sequenceName = "game_seq", initialValue = 100, allocationSize = 1)
+    public Long id;
+    // ...
+}
+```
+
+This ensures new IDs start at 100, avoiding conflicts with sample data IDs (1-70).
 
 ---
 
-### 4. Missing Code Components
+### 4. Sample Data Shows Fake Upcoming Games
+
+**Problem:** The tutorial's approach of using `import.sql` with hardcoded "upcoming" games means:
+- Games become outdated as dates pass
+- Fake ESPN IDs don't match real ESPN data
+- Users see fictional matchups instead of real games
+
+**Fix Applied:**
+1. Removed fake upcoming games from `import.sql` - kept only completed games for training
+2. Added `/api/admin/refresh-games` endpoint to load real upcoming games from ESPN:
+
+```java
+@GET
+@Path("/refresh-games")
+@Produces(MediaType.APPLICATION_JSON)
+public Response refreshUpcomingGames() {
+    int upcomingCount = dataLoaderService.refreshUpcomingGames();
+    return Response.ok(Map.of(
+            "status", "success",
+            "message", "Upcoming games refreshed from ESPN",
+            "upcomingGames", upcomingCount
+    )).build();
+}
+```
+
+3. Added `refreshUpcomingGames()` method in `DataLoaderService` that:
+   - Deletes all non-completed games
+   - Loads games for today and next 7 days from ESPN
+   - Only adds games that haven't been played yet
+
+**Result:** Real ESPN games now display, like "Miami Dolphins @ Pittsburgh Steelers" for tonight's SNF.
+
+---
+
+### 5. ESPN API for Real Team Records
+
+**Problem:** Sample data in `import.sql` contains fake team statistics that don't reflect actual team performance.
+
+**Fix Applied:** Added `/api/admin/sync-records` endpoint and `syncTeamRecordsFromESPN()` method:
+
+```java
+@Transactional
+public void syncTeamRecordsFromESPN() {
+    List<Team> teams = Team.listAll();
+    for (Team team : teams) {
+        var response = espnClient.getTeam(team.espnId);
+        if (response != null && response.team != null && response.team.record != null) {
+            // Extract wins, losses, pointsFor, pointsAgainst from ESPN
+            team.persist();
+        }
+    }
+}
+```
+
+Added individual team fetch to `ESPNClient`:
+```java
+@GET
+@Path("/teams/{id}")
+ESPNTeamsResponse.ESPNSingleTeamResponse getTeam(@PathParam("id") String teamId);
+```
+
+**Result:** Real 2025 standings now available (e.g., Eagles 9-5, Steelers 7-6, Dolphins 6-7).
+
+---
+
+### 6. Missing Code Components
 
 **Problem:** The tutorial references several components without providing complete implementation details:
 
@@ -98,22 +178,7 @@ These fail with H2 database.
 
 ---
 
-### 5. Sample Data Issues
-
-**Problem:** Any sample data with hardcoded dates becomes outdated quickly. Games marked as "upcoming" become "completed" as time passes.
-
-**Impact:** The prediction endpoint returns empty results when all sample games have dates in the past.
-
-**Fix Applied:** Updated sample game dates from 2024 to 2025/2026 to ensure upcoming games appear.
-
-**Suggestion:**
-- Use relative date calculations in sample data
-- Or document how to update sample data with current dates
-- Or emphasize using the ESPN API to load real current games
-
----
-
-### 6. Duplicate ESPN IDs in Sample Data
+### 7. Duplicate ESPN IDs in Sample Data
 
 **Problem:** The Miami Dolphins and New York Jets both had espnId = '20', causing only 31 teams to be loaded instead of 32.
 
@@ -121,7 +186,7 @@ These fail with H2 database.
 
 ---
 
-### 7. Qute Template Syntax Issues
+### 8. Qute Template Syntax Issues
 
 **Problem:** The Qute template (upcoming-games.html) contained several syntax errors:
 
@@ -165,7 +230,7 @@ public String getPredictedWinnerName() {
 
 ---
 
-### 8. Dev Services Configuration
+### 9. Dev Services Configuration
 
 **Problem:** The configuration `quarkus.datasource.devservices.enabled=false` should only apply to production, not dev mode.
 
@@ -202,6 +267,24 @@ quarkus.datasource.devservices.enabled=false
 
 5. **ESPN API Notes:** Add a note that the ESPN API is unofficial and may change, potentially breaking the data loading functionality.
 
+6. **Real Data vs Sample Data:** Consider separating concerns:
+   - Use sample data ONLY for training (completed games)
+   - Always load upcoming games from ESPN API for real-time predictions
+
+---
+
+## New Admin Endpoints Added
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/admin/refresh-games` | Clear fake upcoming games and load real ones from ESPN |
+| `GET /api/admin/sync-records` | Sync team records (wins, losses, points) from ESPN |
+| `GET /api/admin/load/teams` | Load all teams from ESPN |
+| `GET /api/admin/load/games?dates=YYYYMMDD-YYYYMMDD` | Load games for date range |
+| `GET /api/admin/model/train` | Train the ML model |
+| `GET /api/admin/model/status` | Check model and data status |
+| `GET /api/admin/predictions` | Get predictions for upcoming games |
+
 ---
 
 ## Verification Results
@@ -213,23 +296,32 @@ After applying all fixes, the application runs successfully:
 ./mvnw quarkus:dev
 
 # Verify teams loaded
-curl http://localhost:8080/api/admin/teams | jq 'length'
+curl http://localhost:8081/api/admin/teams | jq 'length'
 # Result: 32
 
+# Sync real team records from ESPN
+curl http://localhost:8081/api/admin/sync-records
+# Result: {"status":"success","message":"Team records synced from ESPN","totalTeams":32}
+
+# Load real upcoming games from ESPN
+curl http://localhost:8081/api/admin/refresh-games
+# Result: {"status":"success","message":"Upcoming games refreshed from ESPN","upcomingGames":17}
+
 # Train the model
-curl http://localhost:8080/api/admin/model/train
+curl http://localhost:8081/api/admin/model/train
 # Result: {"status":"success","message":"Model trained successfully","trainingGames":70}
 
 # Check model status
-curl http://localhost:8080/api/admin/model/status
-# Result: {"totalTeams":32,"modelExists":true,"completedGames":70,"upcomingGames":20}
+curl http://localhost:8081/api/admin/model/status
+# Result: {"totalTeams":32,"modelExists":true,"completedGames":70,"upcomingGames":17}
 
 # Get predictions
-curl http://localhost:8080/api/admin/predictions | jq '.[0]'
-# Result: {"gameId":74,"predictedWinner":"Kansas City Chiefs","espnId":"401671862",...}
+curl http://localhost:8081/api/admin/predictions | jq '.[0]'
+# Result: {"gameId":100,"predictedWinner":"Pittsburgh Steelers","espnId":"401772823",
+#          "homeTeam":"Pittsburgh Steelers","awayTeam":"Miami Dolphins",...}
 
 # UI accessible at
-http://localhost:8080/upcoming-games
+http://localhost:8081/upcoming-games
 ```
 
 ---
@@ -241,16 +333,16 @@ The tutorial provides an excellent foundation for building ML applications with 
 - Missing infrastructure prerequisites (Docker/Podman)
 - Incomplete code listings
 - Qute template syntax errors
-- Sample data requiring date updates
+- Sample data requiring live ESPN integration
 
 With the fixes documented above, the application works as intended:
-- All 32 NFL teams loaded correctly
-- 70 completed games used for training
-- 20 upcoming games with predictions
-- ML model (logistic regression) successfully predicts game outcomes
-- Web UI displays predictions with confidence percentages
+- All 32 NFL teams loaded with real ESPN records
+- 70 sample completed games used for training
+- 17 real upcoming games loaded from ESPN API
+- ML model (logistic regression) generates predictions
+- Web UI displays real matchups (e.g., Miami Dolphins @ Pittsburgh Steelers)
 
-The model predicts strong home team advantages for top teams like Kansas City Chiefs, Detroit Lions, and Minnesota Vikings, which aligns with their strong 2024 season records.
+**Note on Predictions:** The model shows high confidence (99%+) because it's trained on sample data that doesn't reflect real game outcomes. For accurate predictions, historical game data should be loaded from ESPN and used for training.
 
 ---
 

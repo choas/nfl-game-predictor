@@ -222,4 +222,23 @@ public class AdminResource {
                     .build();
         }
     }
+
+    @GET
+    @Path("/refresh-games")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response refreshUpcomingGames() {
+        try {
+            int upcomingCount = dataLoaderService.refreshUpcomingGames();
+            return Response.ok(Map.of(
+                    "status", "success",
+                    "message", "Upcoming games refreshed from ESPN",
+                    "upcomingGames", upcomingCount,
+                    "completedGames", Game.findCompleted().size()
+            )).build();
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(Map.of("error", e.getMessage()))
+                    .build();
+        }
+    }
 }

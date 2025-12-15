@@ -306,4 +306,53 @@ public class DataLoaderService {
         // NFL season typically runs September through February
         return String.format("%d0901-%d0228", year, year + 1);
     }
+
+    @Transactional
+    public int refreshUpcomingGames() {
+        LOG.info("Refreshing upcoming games from ESPN...");
+
+        // Delete all non-completed games
+        long deleted = Game.delete("completed = false");
+        LOG.infof("Deleted %d upcoming games", deleted);
+
+        // Load games for today only (ESPN scoreboard returns all games for specified date)
+        LocalDate today = LocalDate.now();
+        String dateRange = today.format(DateTimeFormatter.BASIC_ISO_DATE);
+
+        LOG.infof("Loading games for date: %s", dateRange);
+        loadGamesForDate(dateRange);
+
+        // Also load next week's games
+        for (int i = 1; i <= 7; i++) {
+            LocalDate futureDate = today.plusDays(i);
+            String futureDateStr = futureDate.format(DateTimeFormatter.BASIC_ISO_DATE);
+            loadGamesForDate(futureDateStr);
+        }
+
+        int upcomingCount = Game.findUpcoming().size();
+        LOG.infof("Upcoming games loaded: %d", upcomingCount);
+        return upcomingCount;
+    }
+
+    private void loadGamesForDate(String date) {
+        try {
+            ESPNScoreboardResponse response = espnClient.getScoreboard(date);
+            if (response.events != null) {
+                for (var event : response.events) {
+                    // Only add games that haven't been played yet
+                    if (event.competitions != null && !event.competitions.isEmpty()) {
+                        var competition = event.competitions.get(0);
+                        boolean completed = competition.status != null &&
+                                competition.status.type != null &&
+                                competition.status.type.completed;
+                        if (!completed) {
+                            processGame(event);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            LOG.warnf("Error loading games for date %s: %s", date, e.getMessage());
+        }
+    }
 }
