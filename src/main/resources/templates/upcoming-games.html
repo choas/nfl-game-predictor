@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFL Game Predictions</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #a0aec0;
+            font-size: 1.1rem;
+        }
+
+        .games-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .game-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .game-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-date {
+            color: #a0aec0;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        .matchup {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .team {
+            flex: 1;
+            text-align: center;
+        }
+
+        .team-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .team-stats {
+            font-size: 0.875rem;
+            color: #a0aec0;
+        }
+
+        .vs {
+            font-size: 1rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .prediction {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .prediction-bar {
+            height: 8px;
+            background: #374151;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 0.75rem;
+        }
+
+        .prediction-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .prediction-fill.home-favored {
+            background: linear-gradient(90deg, #10b981, #059669);
+        }
+
+        .prediction-fill.away-favored {
+            background: linear-gradient(90deg, #f59e0b, #d97706);
+        }
+
+        .prediction-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+        }
+
+        .winner-label {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .probability {
+            color: #a0aec0;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .pagination a, .pagination span {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .pagination a {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .pagination a:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .pagination .current {
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            color: #fff;
+        }
+
+        .pagination .disabled {
+            background: rgba(255, 255, 255, 0.05);
+            color: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .no-games {
+            text-align: center;
+            padding: 3rem;
+            color: #a0aec0;
+        }
+
+        .no-games h2 {
+            margin-bottom: 1rem;
+        }
+
+        .admin-link {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .admin-link:hover {
+            opacity: 0.9;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NFL Game Predictions</h1>
+            <p class="subtitle">Powered by Machine Learning with Tribuo</p>
+        </header>
+
+        {#if games.isEmpty}
+        <div class="no-games">
+            <h2>No Upcoming Games</h2>
+            <p>There are no upcoming games to display.</p>
+            <p>Make sure the model is trained and data is loaded.</p>
+            <a href="/api/admin/model/status" class="admin-link">Check Model Status</a>
+        </div>
+        {#else}
+        <div class="games-grid">
+            {#for game in games}
+            <div class="game-card">
+                <div class="game-date">
+                    {game.gameDate.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy 'at' h:mm a"))}
+                </div>
+                <div class="matchup">
+                    <div class="team">
+                        <div class="team-name">{game.awayTeam.name}</div>
+                        <div class="team-stats">
+                            {game.awayTeam.wins}-{game.awayTeam.losses} |
+                            PPG: {game.awayTeam.averagePointsScored.intValue}
+                        </div>
+                    </div>
+                    <div class="vs">@</div>
+                    <div class="team">
+                        <div class="team-name">{game.homeTeam.name}</div>
+                        <div class="team-stats">
+                            {game.homeTeam.wins}-{game.homeTeam.losses} |
+                            PPG: {game.homeTeam.averagePointsScored.intValue}
+                        </div>
+                    </div>
+                </div>
+                {#if game.predictedHomeWinProbability != null}
+                <div class="prediction">
+                    <div class="prediction-bar">
+                        <div class="prediction-fill {#if game.predictedHomeWin}home-favored{#else}away-favored{/if}"
+                             style="width: {#if game.predictedHomeWin}{(game.predictedHomeWinProbability * 100).intValue}{#else}{((1 - game.predictedHomeWinProbability) * 100).intValue}{/if}%">
+                        </div>
+                    </div>
+                    <div class="prediction-details">
+                        <span class="winner-label">
+                            Predicted: {#if game.predictedHomeWin}{game.homeTeam.name}{#else}{game.awayTeam.name}{/if}
+                        </span>
+                        <span class="probability">
+                            {#if game.predictedHomeWin}
+                                {(game.predictedHomeWinProbability * 100).intValue}% confidence
+                            {#else}
+                                {((1 - game.predictedHomeWinProbability) * 100).intValue}% confidence
+                            {/if}
+                        </span>
+                    </div>
+                </div>
+                {#else}
+                <div class="prediction">
+                    <div class="prediction-details">
+                        <span class="probability">Prediction unavailable - train model first</span>
+                    </div>
+                </div>
+                {/if}
+            </div>
+            {/for}
+        </div>
+
+        <div class="pagination">
+            {#if hasPrevious}
+            <a href="/upcoming-games?page={currentPage - 1}">Previous</a>
+            {#else}
+            <span class="disabled">Previous</span>
+            {/if}
+
+            <span class="current">Page {currentPage + 1} of {totalPages}</span>
+
+            {#if hasNext}
+            <a href="/upcoming-games?page={currentPage + 1}">Next</a>
+            {#else}
+            <span class="disabled">Next</span>
+            {/if}
+        </div>
+        {/if}
+
+        <footer>
+            <p>NFL Game Predictor - Built with Quarkus, Tribuo ML &amp; Java 21</p>
+        </footer>
+    </div>
+</body>
+</html>

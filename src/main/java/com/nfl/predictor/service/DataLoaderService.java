@@ -1,0 +1,256 @@
+package com.nfl.predictor.service;
+
+import com.nfl.predictor.client.ESPNClient;
+import com.nfl.predictor.dto.ESPNScoreboardResponse;
+import com.nfl.predictor.dto.ESPNTeamsResponse;
+import com.nfl.predictor.entity.Game;
+import com.nfl.predictor.entity.Team;
+import com.nfl.predictor.ml.ModelTrainer;
+import io.quarkus.runtime.StartupEvent;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.jboss.logging.Logger;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+@ApplicationScoped
+public class DataLoaderService {
+
+    private static final Logger LOG = Logger.getLogger(DataLoaderService.class);
+
+    @Inject
+    @RestClient
+    ESPNClient espnClient;
+
+    @Inject
+    ModelTrainer modelTrainer;
+
+    void onStart(@Observes StartupEvent ev) {
+        LOG.info("NFL Game Predictor starting up...");
+        // Data is loaded via import.sql, so we just log status
+        LOG.infof("Teams in database: %d", Team.count());
+        LOG.infof("Games in database: %d", Game.count());
+        LOG.infof("Completed games: %d", Game.findCompleted().size());
+        LOG.infof("Upcoming games: %d", Game.findUpcoming().size());
+    }
+
+    @Transactional
+    public void loadTeamsFromESPN() {
+        LOG.info("Loading teams from ESPN API...");
+        try {
+            ESPNTeamsResponse response = espnClient.getTeams();
+            if (response.sports != null && !response.sports.isEmpty()) {
+                var league = response.sports.get(0).leagues.get(0);
+                for (var teamWrapper : league.teams) {
+                    var teamDetails = teamWrapper.team;
+                    Team existing = Team.findByEspnId(teamDetails.id);
+                    if (existing == null) {
+                        Team team = new Team();
+                        team.espnId = teamDetails.id;
+                        team.name = teamDetails.displayName != null ? teamDetails.displayName : teamDetails.name;
+                        team.abbreviation = teamDetails.abbreviation;
+                        team.persist();
+                        LOG.infof("Added team: %s", team.name);
+                    }
+                }
+            }
+            LOG.infof("Teams loaded. Total: %d", Team.count());
+        } catch (Exception e) {
+            LOG.errorf("Error loading teams from ESPN: %s", e.getMessage());
+        }
+    }
+
+    @Transactional
+    public void loadGamesFromESPN(String dateRange) {
+        LOG.infof("Loading games from ESPN API for date range: %s", dateRange);
+        try {
+            ESPNScoreboardResponse response = espnClient.getScoreboard(dateRange);
+            if (response.events != null) {
+                for (var event : response.events) {
+                    processGame(event);
+                }
+            }
+            LOG.infof("Games loaded. Total: %d", Game.count());
+        } catch (Exception e) {
+            LOG.errorf("Error loading games from ESPN: %s", e.getMessage());
+        }
+    }
+
+    private void processGame(ESPNScoreboardResponse.ESPNEvent event) {
+        try {
+            Game existing = Game.findByEspnId(event.id);
+            if (existing != null) {
+                // Update existing game if completed
+                updateGameIfNeeded(existing, event);
+                return;
+            }
+
+            if (event.competitions == null || event.competitions.isEmpty()) {
+                return;
+            }
+
+            var competition = event.competitions.get(0);
+            if (competition.competitors == null || competition.competitors.size() < 2) {
+                return;
+            }
+
+            Team homeTeam = null;
+            Team awayTeam = null;
+            String homeScore = null;
+            String awayScore = null;
+
+            for (var competitor : competition.competitors) {
+                Team team = Team.findByEspnId(competitor.team.id);
+                if (team == null) {
+                    // Create team if not exists
+                    team = new Team();
+                    team.espnId = competitor.team.id;
+                    team.name = competitor.team.displayName != null ? competitor.team.displayName : competitor.team.name;
+                    team.abbreviation = competitor.team.abbreviation;
+                    team.persist();
+                }
+
+                if ("home".equalsIgnoreCase(competitor.homeAway)) {
+                    homeTeam = team;
+                    homeScore = competitor.score;
+                } else {
+                    awayTeam = team;
+                    awayScore = competitor.score;
+                }
+            }
+
+            if (homeTeam == null || awayTeam == null) {
+                return;
+            }
+
+            Game game = new Game();
+            game.espnId = event.id;
+            game.homeTeam = homeTeam;
+            game.awayTeam = awayTeam;
+
+            // Parse date
+            if (event.date != null) {
+                game.gameDate = parseESPNDate(event.date);
+            }
+
+            // Set scores and completion status
+            boolean completed = competition.status != null &&
+                    competition.status.type != null &&
+                    competition.status.type.completed;
+
+            game.completed = completed;
+            if (completed && homeScore != null && awayScore != null) {
+                game.homeScore = Integer.parseInt(homeScore);
+                game.awayScore = Integer.parseInt(awayScore);
+            }
+
+            game.persist();
+            LOG.debugf("Added game: %s vs %s", awayTeam.name, homeTeam.name);
+
+        } catch (Exception e) {
+            LOG.warnf("Error processing game %s: %s", event.id, e.getMessage());
+        }
+    }
+
+    private void updateGameIfNeeded(Game game, ESPNScoreboardResponse.ESPNEvent event) {
+        if (game.completed) {
+            return;
+        }
+
+        var competition = event.competitions.get(0);
+        boolean nowCompleted = competition.status != null &&
+                competition.status.type != null &&
+                competition.status.type.completed;
+
+        if (nowCompleted) {
+            for (var competitor : competition.competitors) {
+                if ("home".equalsIgnoreCase(competitor.homeAway) && competitor.score != null) {
+                    game.homeScore = Integer.parseInt(competitor.score);
+                } else if (competitor.score != null) {
+                    game.awayScore = Integer.parseInt(competitor.score);
+                }
+            }
+            game.completed = true;
+            game.persist();
+            LOG.infof("Updated completed game: %s vs %s", game.awayTeam.name, game.homeTeam.name);
+        }
+    }
+
+    private LocalDateTime parseESPNDate(String dateStr) {
+        try {
+            // ESPN dates are typically in ISO format: 2024-09-05T00:20Z
+            return LocalDateTime.parse(dateStr.replace("Z", ""),
+                    DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        } catch (Exception e) {
+            return LocalDateTime.now();
+        }
+    }
+
+    @Transactional
+    public void recalculateTeamStats() {
+        LOG.info("Recalculating team statistics...");
+        List<Team> teams = Team.listAll();
+        for (Team team : teams) {
+            team.wins = 0;
+            team.losses = 0;
+            team.pointsScored = 0;
+            team.pointsAllowed = 0;
+        }
+
+        List<Game> completedGames = Game.findCompleted();
+        for (Game game : completedGames) {
+            if (game.homeTeam != null && game.awayTeam != null &&
+                    game.homeScore != null && game.awayScore != null) {
+
+                // Update home team
+                game.homeTeam.pointsScored += game.homeScore;
+                game.homeTeam.pointsAllowed += game.awayScore;
+                if (game.homeScore > game.awayScore) {
+                    game.homeTeam.wins++;
+                } else {
+                    game.homeTeam.losses++;
+                }
+
+                // Update away team
+                game.awayTeam.pointsScored += game.awayScore;
+                game.awayTeam.pointsAllowed += game.homeScore;
+                if (game.awayScore > game.homeScore) {
+                    game.awayTeam.wins++;
+                } else {
+                    game.awayTeam.losses++;
+                }
+            }
+        }
+
+        for (Team team : teams) {
+            team.persist();
+        }
+        LOG.info("Team statistics recalculated.");
+    }
+
+    public void trainModelOnStartup() {
+        try {
+            List<Game> completedGames = Game.findCompleted();
+            if (completedGames.size() >= 10) {
+                LOG.info("Training model with " + completedGames.size() + " completed games...");
+                modelTrainer.train(completedGames);
+                LOG.info("Model trained successfully.");
+            } else {
+                LOG.warn("Not enough completed games to train model. Need at least 10.");
+            }
+        } catch (Exception e) {
+            LOG.errorf("Error training model: %s", e.getMessage());
+        }
+    }
+
+    public String getSeasonDateRange(int year) {
+        // NFL season typically runs September through February
+        return String.format("%d0901-%d0228", year, year + 1);
+    }
+}

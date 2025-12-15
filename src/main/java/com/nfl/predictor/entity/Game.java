@@ -1,0 +1,51 @@
+package com.nfl.predictor.entity;
+
+import io.quarkus.hibernate.orm.panache.PanacheEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Entity
+@Table(name = "games")
+public class Game extends PanacheEntity {
+
+    @Column(unique = true)
+    public String espnId;
+
+    @ManyToOne
+    public Team homeTeam;
+
+    @ManyToOne
+    public Team awayTeam;
+
+    public LocalDateTime gameDate;
+
+    public Integer homeScore;
+
+    public Integer awayScore;
+
+    public Boolean completed = false;
+
+    public Double predictedHomeWinProbability;
+
+    public Boolean predictedHomeWin;
+
+    public boolean wasHomeWin() {
+        return completed && homeScore != null && awayScore != null && homeScore > awayScore;
+    }
+
+    public static Game findByEspnId(String espnId) {
+        return find("espnId", espnId).firstResult();
+    }
+
+    public static List<Game> findCompleted() {
+        return list("completed = true");
+    }
+
+    public static List<Game> findUpcoming() {
+        return list("completed = false and gameDate > ?1 order by gameDate", LocalDateTime.now());
+    }
+}

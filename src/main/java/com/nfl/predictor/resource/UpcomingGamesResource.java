@@ -1,0 +1,72 @@
+package com.nfl.predictor.resource;
+
+import com.nfl.predictor.entity.Game;
+import com.nfl.predictor.ml.ModelInference;
+import io.quarkus.qute.Location;
+import io.quarkus.qute.Template;
+import io.quarkus.qute.TemplateInstance;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Path("/upcoming-games")
+public class UpcomingGamesResource {
+
+    @Inject
+    ModelInference inference;
+
+    @Inject
+    @Location("upcoming-games.html")
+    Template template;
+
+    private static final int PAGE_SIZE = 10;
+
+    @GET
+    @Produces(MediaType.TEXT_HTML)
+    @Transactional
+    public TemplateInstance get(@QueryParam("page") @DefaultValue("0") int page) {
+        List<Game> upcoming = Game.find(
+                "completed = false and gameDate > ?1 order by gameDate",
+                LocalDateTime.now()
+        ).list();
+
+        // Generate predictions for games that don't have them yet
+        for (var g : upcoming) {
+            if (g.predictedHomeWinProbability == null && g.homeTeam != null && g.awayTeam != null) {
+                try {
+                    var r = inference.predict(g);
+                    g.predictedHomeWinProbability = r.homeWinProbability();
+                    g.predictedHomeWin = r.homeWinPredicted();
+                    g.persist();
+                } catch (Exception e) {
+                    // Model might not be trained yet, skip prediction
+                }
+            }
+        }
+
+        // Pagination
+        int totalGames = upcoming.size();
+        int totalPages = (int) Math.ceil((double) totalGames / PAGE_SIZE);
+        int fromIndex = page * PAGE_SIZE;
+        int toIndex = Math.min(fromIndex + PAGE_SIZE, totalGames);
+
+        List<Game> gamesForPage = fromIndex < totalGames
+                ? upcoming.subList(fromIndex, toIndex)
+                : List.of();
+
+        return template
+                .data("games", gamesForPage)
+                .data("currentPage", page)
+                .data("totalPages", totalPages)
+                .data("hasPrevious", page > 0)
+                .data("hasNext", page < totalPages - 1);
+    }
+}
